@@ -20,6 +20,8 @@ export const api = {
   register: (payload) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   logout: () => request('/auth/logout', { method: 'POST' }),
+  updateProfile: (payload) =>
+    request('/auth/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
   getUsers: () => request('/users'),
 
   getOverview: () => request('/overview'),

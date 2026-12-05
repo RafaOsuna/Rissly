@@ -86,6 +86,31 @@ describe('Rissly Backend & API', () => {
     assert.equal(usersRes.status, 200);
     const usersBody = await usersRes.json();
     assert.equal(usersBody.users.length, 2);
+
+    // User can update email and password
+    const profileRes = await fetch(`${baseUrl}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: userCookie },
+      body: JSON.stringify({
+        email: 'newemail@example.com',
+        currentPassword: 'password123',
+        newPassword: 'newpassword456',
+      }),
+    });
+    assert.equal(profileRes.status, 200);
+    const profileBody = await profileRes.json();
+    assert.equal(profileBody.user.email, 'newemail@example.com');
+
+    // Login with new password succeeds
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'regularuser',
+        password: 'newpassword456',
+      }),
+    });
+    assert.equal(loginRes.status, 200);
   });
 
   it('GET /api/overview returns seeded folders, feeds, tags, and settings', async () => {

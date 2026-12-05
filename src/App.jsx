@@ -520,6 +520,7 @@ export default function App() {
           onToggleTheme={() =>
             setTheme((th) => (th === 'dark' ? 'light' : 'dark'))
           }
+          onLogout={handleLogout}
         />
 
         {/* Main Split Workspace */}
@@ -676,6 +677,9 @@ export default function App() {
           settings={overview.settings}
           currentUser={authState.user}
           onLogout={handleLogout}
+          onProfileUpdated={(user) =>
+            setAuthState((prev) => ({ ...prev, user }))
+          }
           theme={theme}
           accentColor={accentColor}
           viewMode={viewMode}

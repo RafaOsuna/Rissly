@@ -13,6 +13,7 @@ import {
   Filter,
   ArrowUpDown,
   PanelRight,
+  LogOut,
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
@@ -37,6 +38,7 @@ export default function TopBar({
   onToggleReadingPane,
   theme,
   onToggleTheme,
+  onLogout,
 }) {
   const { t } = useI18n();
 
@@ -186,6 +188,18 @@ export default function TopBar({
             <Moon className="w-4 h-4" />
           )}
         </button>
+
+        {/* Sign Out button on main page */}
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            title={t('auth.signOut')}
+            className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        )}
       </div>
     </header>
   );

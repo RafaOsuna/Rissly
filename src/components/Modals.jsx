@@ -485,6 +485,7 @@ export function SettingsModal({
   settings,
   currentUser,
   onLogout,
+  onProfileUpdated,
   theme,
   accentColor,
   viewMode,
@@ -512,6 +513,12 @@ export function SettingsModal({
   const [saved, setSaved] = useState(false);
   const [allUsers, setAllUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [profileEmail, setProfileEmail] = useState(currentUser?.email || '');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [profileMsg, setProfileMsg] = useState('');
+  const [profileErr, setProfileErr] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
 
   useEffect(() => {
     if (activeTab === 'users' && currentUser?.role === 'admin') {
@@ -540,6 +547,32 @@ export function SettingsModal({
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleProfileSubmit = async (e) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileMsg('');
+    setProfileErr('');
+    try {
+      const res = await api.updateProfile({
+        email: profileEmail,
+        currentPassword: currentPassword || undefined,
+        newPassword: newPassword || undefined,
+      });
+      onProfileUpdated?.(res.user);
+      setCurrentPassword('');
+      setNewPassword('');
+      setProfileMsg(t('settings.profileUpdated'));
+      if (currentUser?.role === 'admin') {
+        api.getUsers().then((r) => setAllUsers(r.users || [])).catch(() => {});
+      }
+      setTimeout(() => setProfileMsg(''), 3000);
+    } catch (err) {
+      setProfileErr(err.message);
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const tabs = [
@@ -627,6 +660,76 @@ export function SettingsModal({
               </button>
             </div>
           </div>
+
+          {/* Edit Email & Password */}
+          <form
+            onSubmit={handleProfileSubmit}
+            className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3"
+          >
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {t('settings.editProfileTitle')}
+            </h3>
+            <div>
+              <label className="block text-xs font-medium mb-1">
+                {t('settings.emailCol')}
+              </label>
+              <input
+                type="email"
+                value={profileEmail}
+                onChange={(e) => setProfileEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+
+            {currentUser?.provider === 'local' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">
+                    {t('settings.currentPasswordLabel')}
+                  </label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">
+                    {t('settings.newPasswordLabel')}
+                  </label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    minLength={newPassword ? 6 : undefined}
+                    placeholder={t('settings.newPasswordPlaceholder')}
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  />
+                </div>
+              </div>
+            )}
+
+            {profileErr && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">{profileErr}</p>
+            )}
+            <div className="flex items-center justify-between pt-1">
+              {profileMsg ? (
+                <span className="text-xs text-emerald-600 font-medium">{profileMsg}</span>
+              ) : (
+                <span />
+              )}
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="px-4 py-1.5 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium disabled:opacity-60 cursor-pointer"
+              >
+                {t('settings.updateProfileBtn')}
+              </button>
+            </div>
+          </form>
 
           {/* Admin: All Registered Users */}
           {currentUser?.role === 'admin' && (

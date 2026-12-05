@@ -193,6 +193,48 @@ export function createAuthRouter(db) {
     res.json({ ok: true });
   });
 
+  router.patch('/profile', requireAuth(db), (req, res) => {
+    const row = db
+      .prepare('SELECT * FROM users WHERE id = ?')
+      .get(req.user.id);
+    if (!row) return res.status(404).json({ error: 'User not found' });
+
+    const nextEmail =
+      req.body?.email !== undefined ? String(req.body.email).trim() : row.email;
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+
+    let nextPasswordHash = row.password_hash;
+
+    if (newPassword) {
+      if (row.provider !== 'local') {
+        return res.status(400).json({
+          error: 'Password cannot be changed for Google accounts',
+        });
+      }
+      if (newPassword.length < 6) {
+        return res
+          .status(400)
+          .json({ error: 'New password must be at least 6 characters' });
+      }
+      if (!verifyPassword(currentPassword, row.password_hash)) {
+        return res
+          .status(401)
+          .json({ error: 'Current password is incorrect' });
+      }
+      nextPasswordHash = hashPassword(newPassword);
+    }
+
+    db.prepare(
+      'UPDATE users SET email = ?, password_hash = ? WHERE id = ?'
+    ).run(nextEmail, nextPasswordHash, row.id);
+
+    const updated = sanitizeUser(
+      db.prepare('SELECT * FROM users WHERE id = ?').get(row.id)
+    );
+    res.json({ user: updated });
+  });
+
   // Google OAuth 2.0
   router.get('/google', (req, res) => {
     if (!isGoogleConfigured()) {
