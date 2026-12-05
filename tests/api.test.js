@@ -9,6 +9,8 @@ describe('Rissly Backend & API', () => {
   let db;
   let server;
   let baseUrl;
+  let adminCookie = '';
+  let userCookie = '';
 
   before(async () => {
     db = resetDbForTests(':memory:');
@@ -29,7 +31,7 @@ describe('Rissly Backend & API', () => {
     }
   });
 
-  it('GET /api/health returns ok', async () => {
+  it('GET /api/health returns ok without auth', async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     assert.equal(res.status, 200);
     const body = await res.json();
@@ -37,8 +39,59 @@ describe('Rissly Backend & API', () => {
     assert.equal(body.app, 'Rissly');
   });
 
-  it('GET /api/overview returns seeded folders, feeds, tags, and settings', async () => {
+  it('Protected routes reject unauthenticated requests with 401', async () => {
     const res = await fetch(`${baseUrl}/api/overview`);
+    assert.equal(res.status, 401);
+  });
+
+  it('First registered user becomes admin, second becomes user', async () => {
+    const res1 = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'adminuser',
+        email: 'admin@example.com',
+        password: 'password123',
+      }),
+    });
+    assert.equal(res1.status, 201);
+    adminCookie = res1.headers.get('set-cookie').split(';')[0];
+    const body1 = await res1.json();
+    assert.equal(body1.user.role, 'admin');
+
+    const res2 = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'regularuser',
+        email: 'user@example.com',
+        password: 'password123',
+      }),
+    });
+    assert.equal(res2.status, 201);
+    userCookie = res2.headers.get('set-cookie').split(';')[0];
+    const body2 = await res2.json();
+    assert.equal(body2.user.role, 'user');
+
+    // Non-admin cannot list all users
+    const forbiddenRes = await fetch(`${baseUrl}/api/users`, {
+      headers: { Cookie: userCookie },
+    });
+    assert.equal(forbiddenRes.status, 403);
+
+    // Admin can list all users
+    const usersRes = await fetch(`${baseUrl}/api/users`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(usersRes.status, 200);
+    const usersBody = await usersRes.json();
+    assert.equal(usersBody.users.length, 2);
+  });
+
+  it('GET /api/overview returns seeded folders, feeds, tags, and settings', async () => {
+    const res = await fetch(`${baseUrl}/api/overview`, {
+      headers: { Cookie: adminCookie },
+    });
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.ok(Array.isArray(body.folders));
@@ -51,7 +104,7 @@ describe('Rissly Backend & API', () => {
   it('POST /api/folders creates and DELETE removes a folder', async () => {
     const createRes = await fetch(`${baseUrl}/api/folders`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({ name: 'Design' }),
     });
     assert.equal(createRes.status, 201);
@@ -60,6 +113,7 @@ describe('Rissly Backend & API', () => {
 
     const delRes = await fetch(`${baseUrl}/api/folders/${folder.id}`, {
       method: 'DELETE',
+      headers: { Cookie: adminCookie },
     });
     assert.equal(delRes.status, 200);
   });
@@ -68,7 +122,7 @@ describe('Rissly Backend & API', () => {
     const feed = db.prepare('SELECT id FROM feeds LIMIT 1').get();
     const ruleRes = await fetch(`${baseUrl}/api/rules`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
         name: 'Star Rust articles',
         match_field: 'title',
@@ -132,7 +186,7 @@ describe('Rissly Backend & API', () => {
   it('PATCH /api/settings updates language and theme', async () => {
     const res = await fetch(`${baseUrl}/api/settings`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({ language: 'es', theme: 'dark' }),
     });
     assert.equal(res.status, 200);

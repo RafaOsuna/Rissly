@@ -118,6 +118,9 @@ npm test
 | `PORT` | `3000` | HTTP server port |
 | `HOST` | `0.0.0.0` | Network interface to bind |
 | `RISSLY_DB_PATH` | `./data/rissly.db` | Path to the SQLite database file |
+| `GOOGLE_CLIENT_ID` | *(optional)* | Google OAuth 2.0 Client ID for "Continue with Google" |
+| `GOOGLE_CLIENT_SECRET` | *(optional)* | Google OAuth 2.0 Client Secret |
+| `GOOGLE_REDIRECT_URI` | *(auto)* | Optional override for Google OAuth callback URL |
 
 ---
 

@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
+import RisslyLogo from './RisslyLogo.jsx';
 
 export default function Sidebar({
   open,
@@ -165,9 +166,7 @@ export default function Sidebar({
         {/* Brand Header */}
         <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-sm shadow-orange-500/25">
-              <Rss className="w-4 h-4 text-white" strokeWidth={2.5} />
-            </div>
+            <RisslyLogo size={32} className="shadow-sm shadow-orange-500/25 rounded-xl shrink-0" />
             <div>
               <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white">
                 Rissly

@@ -1,0 +1,306 @@
+import crypto from 'node:crypto';
+import express from 'express';
+
+const SESSION_COOKIE = 'rissly_session';
+const SESSION_TTL_DAYS = 30;
+
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+export function verifyPassword(password, stored) {
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, keyHex] = stored.split(':');
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  const derived = crypto.scryptSync(password, salt, 64);
+  if (keyBuf.length !== derived.length) return false;
+  return crypto.timingSafeEqual(keyBuf, derived);
+}
+
+export function parseCookies(cookieHeader = '') {
+  const cookies = {};
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    if (key) cookies[key] = val;
+  }
+  return cookies;
+}
+
+export function sanitizeUser(row) {
+  if (!row) return null;
+  const { password_hash: _ignored, ...safe } = row;
+  return safe;
+}
+
+export function createSession(db, userId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(
+    Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000
+  ).toISOString();
+  db.prepare(
+    'INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)'
+  ).run(token, userId, expiresAt);
+  return { token, expiresAt };
+}
+
+function setSessionCookie(res, token) {
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_TTL_DAYS * 24 * 60 * 60}`
+  );
+}
+
+function clearSessionCookie(res) {
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`
+  );
+}
+
+export function getUserFromRequest(db, req) {
+  const cookies = parseCookies(req.headers.cookie || '');
+  const token = cookies[SESSION_COOKIE];
+  if (!token) return null;
+
+  const row = db
+    .prepare(
+      `SELECT u.*, s.expires_at
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token = ?`
+    )
+    .get(token);
+
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    return null;
+  }
+  return sanitizeUser(row);
+}
+
+export function requireAuth(db) {
+  return (req, res, next) => {
+    const user = getUserFromRequest(db, req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    req.user = user;
+    next();
+  };
+}
+
+function isGoogleConfigured() {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  );
+}
+
+export function createAuthRouter(db) {
+  const router = express.Router();
+
+  router.get('/me', (req, res) => {
+    const user = getUserFromRequest(db, req);
+    const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get();
+    res.json({
+      user,
+      hasUsers: (countRow?.cnt || 0) > 0,
+      googleEnabled: isGoogleConfigured(),
+    });
+  });
+
+  router.post('/register', (req, res) => {
+    const username = (req.body?.username || '').trim();
+    const email = (req.body?.email || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (username.length < 3) {
+      return res
+        .status(400)
+        .json({ error: 'Username must be at least 3 characters' });
+    }
+    if (password.length < 6) {
+      return res
+        .status(400)
+        .json({ error: 'Password must be at least 6 characters' });
+    }
+
+    const existing = db
+      .prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE')
+      .get(username);
+    if (existing) {
+      return res.status(409).json({ error: 'Username already taken' });
+    }
+
+    const userCount = db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
+    const role = userCount === 0 ? 'admin' : 'user';
+    const passwordHash = hashPassword(password);
+
+    const result = db
+      .prepare(
+        `INSERT INTO users (username, email, password_hash, role, provider)
+         VALUES (?, ?, ?, ?, 'local')`
+      )
+      .run(username, email, passwordHash, role);
+
+    const user = sanitizeUser(
+      db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid)
+    );
+    const { token } = createSession(db, user.id);
+    setSessionCookie(res, token);
+    res.status(201).json({ user });
+  });
+
+  router.post('/login', (req, res) => {
+    const identifier = (req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (!identifier || !password) {
+      return res
+        .status(400)
+        .json({ error: 'Username and password are required' });
+    }
+
+    const row = db
+      .prepare(
+        `SELECT * FROM users
+         WHERE (username = ? COLLATE NOCASE OR (email != '' AND email = ? COLLATE NOCASE))
+         AND provider = 'local'`
+      )
+      .get(identifier, identifier);
+
+    if (!row || !verifyPassword(password, row.password_hash)) {
+      return res.status(401).json({ error: 'Invalid username or password' });
+    }
+
+    const { token } = createSession(db, row.id);
+    setSessionCookie(res, token);
+    res.json({ user: sanitizeUser(row) });
+  });
+
+  router.post('/logout', (req, res) => {
+    const cookies = parseCookies(req.headers.cookie || '');
+    const token = cookies[SESSION_COOKIE];
+    if (token) {
+      db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    }
+    clearSessionCookie(res);
+    res.json({ ok: true });
+  });
+
+  // Google OAuth 2.0
+  router.get('/google', (req, res) => {
+    if (!isGoogleConfigured()) {
+      return res.status(501).json({
+        error:
+          'Google OAuth is not configured on this server (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).',
+      });
+    }
+    const redirectUri =
+      process.env.GOOGLE_REDIRECT_URI ||
+      `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+    const params = new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'openid email profile',
+      access_type: 'online',
+      prompt: 'select_account',
+    });
+    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  });
+
+  router.get('/google/callback', async (req, res) => {
+    if (!isGoogleConfigured()) {
+      return res.redirect('/?auth_error=google_not_configured');
+    }
+    const code = req.query?.code;
+    if (!code) {
+      return res.redirect('/?auth_error=google_cancelled');
+    }
+
+    try {
+      const redirectUri =
+        process.env.GOOGLE_REDIRECT_URI ||
+        `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code: String(code),
+          client_id: process.env.GOOGLE_CLIENT_ID,
+          client_secret: process.env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+        }),
+      });
+      const tokenData = await tokenRes.json();
+      if (!tokenRes.ok || !tokenData.access_token) {
+        return res.redirect('/?auth_error=google_token_failed');
+      }
+
+      const profileRes = await fetch(
+        'https://www.googleapis.com/oauth2/v2/userinfo',
+        {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        }
+      );
+      const profile = await profileRes.json();
+      if (!profile?.email) {
+        return res.redirect('/?auth_error=google_profile_failed');
+      }
+
+      let user = db
+        .prepare("SELECT * FROM users WHERE google_id = ? OR (email = ? AND provider = 'google')")
+        .get(String(profile.id || ''), profile.email);
+
+      if (!user) {
+        const userCount =
+          db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
+        const role = userCount === 0 ? 'admin' : 'user';
+        let baseName = (profile.name || profile.email.split('@')[0] || 'user')
+          .replace(/\s+/g, '_')
+          .slice(0, 24);
+        let candidate = baseName;
+        let suffix = 1;
+        while (
+          db
+            .prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE')
+            .get(candidate)
+        ) {
+          candidate = `${baseName}_${suffix++}`;
+        }
+
+        const result = db
+          .prepare(
+            `INSERT INTO users (username, email, role, provider, google_id, avatar_url)
+             VALUES (?, ?, ?, 'google', ?, ?)`
+          )
+          .run(
+            candidate,
+            profile.email,
+            role,
+            String(profile.id || ''),
+            profile.picture || ''
+          );
+        user = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(result.lastInsertRowid);
+      }
+
+      const { token } = createSession(db, user.id);
+      setSessionCookie(res, token);
+      res.redirect('/');
+    } catch {
+      res.redirect('/?auth_error=google_failed');
+    }
+  });
+
+  return router;
+}

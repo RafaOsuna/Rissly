@@ -1,4 +1,5 @@
 import express from 'express';
+import { createAuthRouter, requireAuth } from './auth.js';
 import {
   discoverAndParseFeed,
   refreshFeed,
@@ -14,6 +15,25 @@ export function createApiRouter(db) {
 
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok', app: 'Rissly' });
+  });
+
+  router.use('/auth', createAuthRouter(db));
+
+  // All routes below require authentication
+  router.use(requireAuth(db));
+
+  // Admin: list all registered users (non-admins get 403)
+  router.get('/users', (req, res) => {
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    const users = db
+      .prepare(
+        `SELECT id, username, email, role, provider, avatar_url, created_at
+         FROM users ORDER BY id ASC`
+      )
+      .all();
+    res.json({ users });
   });
 
   // Overview: folders, feeds with unread counts, tags, smart counts, settings

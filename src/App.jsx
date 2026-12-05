@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar.jsx';
 import TopBar from './components/TopBar.jsx';
 import ArticleList from './components/ArticleList.jsx';
 import ArticleReader from './components/ArticleReader.jsx';
+import AuthPage from './components/AuthPage.jsx';
 import {
   AddFeedModal,
   OpmlModal,
@@ -15,6 +16,12 @@ import { useI18n } from './i18n/index.jsx';
 
 export default function App() {
   const { t } = useI18n();
+  const [authState, setAuthState] = useState({
+    loading: true,
+    user: null,
+    hasUsers: true,
+    googleEnabled: false,
+  });
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [overview, setOverview] = useState({
     folders: [],
@@ -95,15 +102,17 @@ export default function App() {
   }, [showReadingPane]);
 
   const loadOverview = useCallback(async () => {
+    if (!authState.user) return;
     try {
       const data = await api.getOverview();
       setOverview(data);
     } catch (err) {
       console.error('Overview error:', err);
     }
-  }, []);
+  }, [authState.user]);
 
   const loadArticles = useCallback(async () => {
+    if (!authState.user) return;
     setLoadingArticles(true);
     try {
       const params = {
@@ -128,7 +137,23 @@ export default function App() {
     } finally {
       setLoadingArticles(false);
     }
-  }, [selection, sort, unreadOnly, searchQuery]);
+  }, [authState.user, selection, sort, unreadOnly, searchQuery]);
+
+  useEffect(() => {
+    api
+      .getAuthMe()
+      .then((res) => {
+        setAuthState({
+          loading: false,
+          user: res.user || null,
+          hasUsers: res.hasUsers,
+          googleEnabled: res.googleEnabled,
+        });
+      })
+      .catch(() => {
+        setAuthState((prev) => ({ ...prev, loading: false }));
+      });
+  }, []);
 
   useEffect(() => {
     loadOverview();
@@ -138,7 +163,34 @@ export default function App() {
     const timer = setTimeout(() => {
       loadArticles();
     }, searchQuery ? 200 : 0);
-    return () => clearTimeout(timer);
+    const handleLogout = async () => {
+    await api.logout();
+    setActiveModal(null);
+    setSelectedArticle(null);
+    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
+  };
+
+  if (authState.loading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!authState.user) {
+    return (
+      <AuthPage
+        hasUsers={authState.hasUsers}
+        googleEnabled={authState.googleEnabled}
+        onAuthenticated={(user) =>
+          setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
+        }
+      />
+    );
+  }
+
+  return () => clearTimeout(timer);
   }, [loadArticles, searchQuery]);
 
   // If initial launch has 0 articles, poll once after 2.5s so background starter fetch appears
@@ -148,7 +200,34 @@ export default function App() {
         loadOverview();
         loadArticles();
       }, 2500);
-      return () => clearTimeout(tmr);
+      const handleLogout = async () => {
+    await api.logout();
+    setActiveModal(null);
+    setSelectedArticle(null);
+    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
+  };
+
+  if (authState.loading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!authState.user) {
+    return (
+      <AuthPage
+        hasUsers={authState.hasUsers}
+        googleEnabled={authState.googleEnabled}
+        onAuthenticated={(user) =>
+          setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
+        }
+      />
+    );
+  }
+
+  return () => clearTimeout(tmr);
     }
   }, [loadingArticles, articles.length, overview.feeds.length, loadOverview, loadArticles]);
 
@@ -334,7 +413,34 @@ export default function App() {
     };
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const handleLogout = async () => {
+    await api.logout();
+    setActiveModal(null);
+    setSelectedArticle(null);
+    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
+  };
+
+  if (authState.loading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!authState.user) {
+    return (
+      <AuthPage
+        hasUsers={authState.hasUsers}
+        googleEnabled={authState.googleEnabled}
+        onAuthenticated={(user) =>
+          setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
+        }
+      />
+    );
+  }
+
+  return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     activeModal,
     articles,
@@ -356,6 +462,33 @@ export default function App() {
           recent: t('nav.recentlyRead'),
         }[selection.id] || t('nav.allArticles')
       : selection.label;
+
+  const handleLogout = async () => {
+    await api.logout();
+    setActiveModal(null);
+    setSelectedArticle(null);
+    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
+  };
+
+  if (authState.loading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!authState.user) {
+    return (
+      <AuthPage
+        hasUsers={authState.hasUsers}
+        googleEnabled={authState.googleEnabled}
+        onAuthenticated={(user) =>
+          setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
+        }
+      />
+    );
+  }
 
   return (
     <div className="h-screen w-screen flex overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -548,6 +681,8 @@ export default function App() {
       {activeModal === 'settings' && (
         <SettingsModal
           settings={overview.settings}
+          currentUser={authState.user}
+          onLogout={handleLogout}
           theme={theme}
           accentColor={accentColor}
           viewMode={viewMode}

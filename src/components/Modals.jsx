@@ -9,6 +9,11 @@ import {
   Play,
   Settings,
   Keyboard,
+  Sliders,
+  Palette,
+  Users,
+  ShieldCheck,
+  LogOut,
 } from 'lucide-react';
 import { useI18n, SUPPORTED_LANGUAGES } from '../i18n/index.jsx';
 import { api } from '../api/client.js';
@@ -478,6 +483,8 @@ export function RulesModal({ feeds, tags, onClose, onRulesChanged }) {
 
 export function SettingsModal({
   settings,
+  currentUser,
+  onLogout,
   theme,
   accentColor,
   viewMode,
@@ -488,6 +495,7 @@ export function SettingsModal({
   onClose,
 }) {
   const { lang, setLang, t } = useI18n();
+  const [activeTab, setActiveTab] = useState('display');
   const [localLang, setLocalLang] = useState(lang);
   const [localTheme, setLocalTheme] = useState(theme);
   const [localAccent, setLocalAccent] = useState(accentColor || 'orange');
@@ -502,6 +510,19 @@ export function SettingsModal({
     settings.mark_read_on_open !== 'false'
   );
   const [saved, setSaved] = useState(false);
+  const [allUsers, setAllUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+
+  useEffect(() => {
+    if (activeTab === 'users' && currentUser?.role === 'admin') {
+      setLoadingUsers(true);
+      api
+        .getUsers()
+        .then((res) => setAllUsers(res.users || []))
+        .catch(() => {})
+        .finally(() => setLoadingUsers(false));
+    }
+  }, [activeTab, currentUser]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -521,161 +542,305 @@ export function SettingsModal({
     setTimeout(() => setSaved(false), 2000);
   };
 
+  const tabs = [
+    { id: 'display', label: t('settings.tabDisplay'), icon: Palette },
+    { id: 'general', label: t('settings.tabGeneral'), icon: Sliders },
+    { id: 'users', label: t('settings.tabUsers'), icon: Users },
+  ];
+
   return (
-    <ModalShell title={t('settings.title')} icon={Settings} onClose={onClose} maxWidth="max-w-xl">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-medium mb-1">
-              {t('settings.languageLabel')}
-            </label>
-            <select
-              value={localLang}
-              onChange={(e) => setLocalLang(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+    <ModalShell title={t('settings.title')} icon={Settings} onClose={onClose} maxWidth="max-w-2xl">
+      {/* Section Tabs */}
+      <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-5">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer ${
+                active
+                  ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </div>
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-          <div>
-            <label className="block text-xs font-medium mb-1">
-              {t('settings.themeLabel')}
-            </label>
-            <select
-              value={localTheme}
-              onChange={(e) => setLocalTheme(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-            >
-              <option value="light">{t('settings.themeLight')}</option>
-              <option value="dark">{t('settings.themeDark')}</option>
-            </select>
-          </div>
-        </div>
+      {activeTab === 'users' ? (
+        <div className="space-y-5">
+          {/* Current User Profile */}
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {currentUser?.avatar_url ? (
+                  <img
+                    src={currentUser.avatar_url}
+                    alt=""
+                    className="w-11 h-11 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="w-11 h-11 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-base uppercase">
+                    {currentUser?.username?.[0] || 'U'}
+                  </div>
+                )}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-slate-900 dark:text-white">
+                      {currentUser?.username}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
+                        currentUser?.role === 'admin'
+                          ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                          : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {currentUser?.role === 'admin' && (
+                        <ShieldCheck className="w-3 h-3" />
+                      )}
+                      {currentUser?.role === 'admin'
+                        ? t('settings.roleAdmin')
+                        : t('settings.roleUser')}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {currentUser?.email || t('settings.noEmail')} •{' '}
+                    {currentUser?.provider === 'google' ? 'Google' : t('settings.providerLocal')}
+                  </p>
+                </div>
+              </div>
 
-        <div>
-          <label className="block text-xs font-medium mb-1.5">
-            {t('settings.accentColorLabel')}
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            {ACCENT_COLORS.map((c) => (
               <button
-                key={c.id}
                 type="button"
-                onClick={() => setLocalAccent(c.id)}
-                title={c.id}
-                className={`w-7 h-7 rounded-full transition cursor-pointer ${
-                  localAccent === c.id
-                    ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900 scale-110'
-                    : 'opacity-80 hover:opacity-100'
-                }`}
-                style={{ backgroundColor: c.hex }}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-medium mb-1">
-              {t('settings.defaultViewLabel')}
-            </label>
-            <select
-              value={localView}
-              onChange={(e) => setLocalView(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-            >
-              <option value="list">{t('topbar.viewList')}</option>
-              <option value="magazine">{t('topbar.viewMagazine')}</option>
-              <option value="cards">{t('topbar.viewCards')}</option>
-              <option value="expanded">{t('topbar.viewExpanded')}</option>
-            </select>
+                onClick={onLogout}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900/70 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                {t('auth.signOut')}
+              </button>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium mb-1">
-              {t('settings.readerFontLabel')}
-            </label>
-            <select
-              value={localFont}
-              onChange={(e) => setLocalFont(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-            >
-              <option value="sans">{t('articles.fontSans')}</option>
-              <option value="serif">{t('articles.fontSerif')}</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium mb-1">
-            {t('settings.refreshIntervalLabel')}
-          </label>
-          <select
-            value={refreshInterval}
-            onChange={(e) => setRefreshInterval(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-          >
-            <option value="0">{t('settings.manualOnly')}</option>
-            <option value="5">5 {t('settings.minutes')}</option>
-            <option value="15">15 {t('settings.minutes')}</option>
-            <option value="30">30 {t('settings.minutes')}</option>
-            <option value="60">60 {t('settings.minutes')}</option>
-          </select>
-        </div>
-
-        <div className="space-y-2.5 pt-1">
-          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={localSepia}
-              onChange={(e) => setLocalSepia(e.target.checked)}
-              className="accent-orange-500"
-            />
-            {t('settings.readerSepiaLabel')}
-          </label>
-
-          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={localHideEmpty}
-              onChange={(e) => setLocalHideEmpty(e.target.checked)}
-              className="accent-orange-500"
-            />
-            {t('settings.hideEmptyLabel')}
-          </label>
-
-          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={markReadOnOpen}
-              onChange={(e) => setMarkReadOnOpen(e.target.checked)}
-              className="accent-orange-500"
-            />
-            {t('settings.markReadOnOpenLabel')}
-          </label>
-        </div>
-
-        <div className="flex items-center justify-between pt-2">
-          {saved ? (
-            <span className="text-xs text-emerald-600 font-medium">
-              {t('settings.saved')}
-            </span>
-          ) : (
-            <span />
+          {/* Admin: All Registered Users */}
+          {currentUser?.role === 'admin' && (
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
+                {t('settings.allUsersTitle')}
+              </h3>
+              {loadingUsers ? (
+                <p className="text-xs text-slate-400">{t('articles.loading')}</p>
+              ) : (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400">
+                      <tr>
+                        <th className="px-3 py-2 font-medium">{t('auth.username')}</th>
+                        <th className="px-3 py-2 font-medium">{t('settings.emailCol')}</th>
+                        <th className="px-3 py-2 font-medium">{t('settings.roleCol')}</th>
+                        <th className="px-3 py-2 font-medium">{t('settings.providerCol')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {allUsers.map((u) => (
+                        <tr key={u.id}>
+                          <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
+                            {u.username}
+                          </td>
+                          <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
+                            {u.email || '—'}
+                          </td>
+                          <td className="px-3 py-2">
+                            <span
+                              className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+                                u.role === 'admin'
+                                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                              }`}
+                            >
+                              {u.role}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-slate-500 dark:text-slate-400 capitalize">
+                            {u.provider}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           )}
-          <button
-            type="submit"
-            className="px-4 py-2 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium cursor-pointer"
-          >
-            {t('settings.save')}
-          </button>
         </div>
-      </form>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {activeTab === 'display' && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">
+                    {t('settings.themeLabel')}
+                  </label>
+                  <select
+                    value={localTheme}
+                    onChange={(e) => setLocalTheme(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  >
+                    <option value="light">{t('settings.themeLight')}</option>
+                    <option value="dark">{t('settings.themeDark')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium mb-1">
+                    {t('settings.defaultViewLabel')}
+                  </label>
+                  <select
+                    value={localView}
+                    onChange={(e) => setLocalView(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  >
+                    <option value="list">{t('topbar.viewList')}</option>
+                    <option value="magazine">{t('topbar.viewMagazine')}</option>
+                    <option value="cards">{t('topbar.viewCards')}</option>
+                    <option value="expanded">{t('topbar.viewExpanded')}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1.5">
+                  {t('settings.accentColorLabel')}
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {ACCENT_COLORS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setLocalAccent(c.id)}
+                      title={c.id}
+                      className={`w-7 h-7 rounded-full transition cursor-pointer ${
+                        localAccent === c.id
+                          ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900 scale-110'
+                          : 'opacity-80 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  {t('settings.readerFontLabel')}
+                </label>
+                <select
+                  value={localFont}
+                  onChange={(e) => setLocalFont(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                >
+                  <option value="sans">{t('articles.fontSans')}</option>
+                  <option value="serif">{t('articles.fontSerif')}</option>
+                </select>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={localSepia}
+                    onChange={(e) => setLocalSepia(e.target.checked)}
+                    className="accent-orange-500"
+                  />
+                  {t('settings.readerSepiaLabel')}
+                </label>
+
+                <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={localHideEmpty}
+                    onChange={(e) => setLocalHideEmpty(e.target.checked)}
+                    className="accent-orange-500"
+                  />
+                  {t('settings.hideEmptyLabel')}
+                </label>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'general' && (
+            <>
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  {t('settings.languageLabel')}
+                </label>
+                <select
+                  value={localLang}
+                  onChange={(e) => setLocalLang(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  {t('settings.refreshIntervalLabel')}
+                </label>
+                <select
+                  value={refreshInterval}
+                  onChange={(e) => setRefreshInterval(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                >
+                  <option value="0">{t('settings.manualOnly')}</option>
+                  <option value="5">5 {t('settings.minutes')}</option>
+                  <option value="15">15 {t('settings.minutes')}</option>
+                  <option value="30">30 {t('settings.minutes')}</option>
+                  <option value="60">60 {t('settings.minutes')}</option>
+                </select>
+              </div>
+
+              <label className="flex items-center gap-2.5 text-sm cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={markReadOnOpen}
+                  onChange={(e) => setMarkReadOnOpen(e.target.checked)}
+                  className="accent-orange-500"
+                />
+                {t('settings.markReadOnOpenLabel')}
+              </label>
+            </>
+          )}
+
+          <div className="flex items-center justify-between pt-2">
+            {saved ? (
+              <span className="text-xs text-emerald-600 font-medium">
+                {t('settings.saved')}
+              </span>
+            ) : (
+              <span />
+            )}
+            <button
+              type="submit"
+              className="px-4 py-2 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium cursor-pointer"
+            >
+              {t('settings.save')}
+            </button>
+          </div>
+        </form>
+      )}
     </ModalShell>
   );
 }
