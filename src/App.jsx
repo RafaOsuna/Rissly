@@ -1,0 +1,486 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import Sidebar from './components/Sidebar.jsx';
+import TopBar from './components/TopBar.jsx';
+import ArticleList from './components/ArticleList.jsx';
+import ArticleReader from './components/ArticleReader.jsx';
+import {
+  AddFeedModal,
+  OpmlModal,
+  RulesModal,
+  SettingsModal,
+  ShortcutsModal,
+} from './components/Modals.jsx';
+import { api } from './api/client.js';
+import { useI18n } from './i18n/index.jsx';
+
+export default function App() {
+  const { t } = useI18n();
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [overview, setOverview] = useState({
+    folders: [],
+    feeds: [],
+    tags: [],
+    counts: {},
+    settings: {},
+  });
+
+  const [selection, setSelection] = useState({
+    type: 'view',
+    id: 'all',
+    label: '',
+  });
+  const [viewMode, setViewMode] = useState(
+    () => localStorage.getItem('rissly_view') || 'magazine'
+  );
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem('rissly_theme') || 'light'
+  );
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [sort, setSort] = useState('newest');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [articles, setArticles] = useState([]);
+  const [loadingArticles, setLoadingArticles] = useState(true);
+  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [fetchingFull, setFetchingFull] = useState(false);
+
+  const [activeModal, setActiveModal] = useState(null);
+  const searchInputRef = useRef(null);
+
+  // Sync dark mode class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    localStorage.setItem('rissly_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_view', viewMode);
+  }, [viewMode]);
+
+  const loadOverview = useCallback(async () => {
+    try {
+      const data = await api.getOverview();
+      setOverview(data);
+    } catch (err) {
+      console.error('Overview error:', err);
+    }
+  }, []);
+
+  const loadArticles = useCallback(async () => {
+    setLoadingArticles(true);
+    try {
+      const params = {
+        sort,
+        unreadOnly: unreadOnly ? 'true' : undefined,
+        q: searchQuery.trim() || undefined,
+      };
+      if (selection.type === 'view') {
+        params.view = selection.id;
+      } else if (selection.type === 'feed') {
+        params.feedId = selection.id;
+      } else if (selection.type === 'folder') {
+        params.folderId = selection.id;
+      } else if (selection.type === 'tag') {
+        params.tagId = selection.id;
+      }
+
+      const data = await api.getArticles(params);
+      setArticles(data.articles || []);
+    } catch (err) {
+      console.error('Articles error:', err);
+    } finally {
+      setLoadingArticles(false);
+    }
+  }, [selection, sort, unreadOnly, searchQuery]);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadArticles();
+    }, searchQuery ? 200 : 0);
+    return () => clearTimeout(timer);
+  }, [loadArticles, searchQuery]);
+
+  // If initial launch has 0 articles, poll once after 2.5s so background starter fetch appears
+  useEffect(() => {
+    if (!loadingArticles && articles.length === 0 && overview.feeds.length > 0) {
+      const tmr = setTimeout(() => {
+        loadOverview();
+        loadArticles();
+      }, 2500);
+      return () => clearTimeout(tmr);
+    }
+  }, [loadingArticles, articles.length, overview.feeds.length, loadOverview, loadArticles]);
+
+  const handleRefreshAll = useCallback(async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await api.refreshAllFeeds();
+      await Promise.all([loadOverview(), loadArticles()]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshing, loadOverview, loadArticles]);
+
+  const handleRefreshFeed = async (feedId) => {
+    await api.refreshFeed(feedId);
+    await Promise.all([loadOverview(), loadArticles()]);
+  };
+
+  const handleSelectArticle = useCallback(
+    async (article) => {
+      setSelectedArticle(article);
+      const markOnOpen = overview.settings?.mark_read_on_open !== 'false';
+      if (markOnOpen && !article.is_read) {
+        setArticles((prev) =>
+          prev.map((a) => (a.id === article.id ? { ...a, is_read: true } : a))
+        );
+        setSelectedArticle((prev) =>
+          prev?.id === article.id ? { ...prev, is_read: true } : prev
+        );
+        await api.updateArticle(article.id, { is_read: true });
+        loadOverview();
+      }
+    },
+    [overview.settings, loadOverview]
+  );
+
+  const handleToggleRead = useCallback(
+    async (article) => {
+      const next = !article.is_read;
+      setArticles((prev) =>
+        prev.map((a) => (a.id === article.id ? { ...a, is_read: next } : a))
+      );
+      setSelectedArticle((prev) =>
+        prev?.id === article.id ? { ...prev, is_read: next } : prev
+      );
+      await api.updateArticle(article.id, { is_read: next });
+      loadOverview();
+    },
+    [loadOverview]
+  );
+
+  const handleToggleStar = useCallback(
+    async (article) => {
+      const next = !article.is_starred;
+      setArticles((prev) =>
+        prev.map((a) => (a.id === article.id ? { ...a, is_starred: next } : a))
+      );
+      setSelectedArticle((prev) =>
+        prev?.id === article.id ? { ...prev, is_starred: next } : prev
+      );
+      await api.updateArticle(article.id, { is_starred: next });
+      loadOverview();
+    },
+    [loadOverview]
+  );
+
+  const handleToggleReadLater = useCallback(
+    async (article) => {
+      const next = !article.is_read_later;
+      setArticles((prev) =>
+        prev.map((a) => (a.id === article.id ? { ...a, is_read_later: next } : a))
+      );
+      setSelectedArticle((prev) =>
+        prev?.id === article.id ? { ...prev, is_read_later: next } : prev
+      );
+      await api.updateArticle(article.id, { is_read_later: next });
+      loadOverview();
+    },
+    [loadOverview]
+  );
+
+  const handleFetchFull = async (article) => {
+    setFetchingFull(true);
+    try {
+      const res = await api.fetchFullArticle(article.id);
+      const updated = {
+        ...article,
+        full_content: res.full_content,
+        reading_time: res.reading_time,
+      };
+      setSelectedArticle(updated);
+      setArticles((prev) =>
+        prev.map((a) => (a.id === article.id ? updated : a))
+      );
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setFetchingFull(false);
+    }
+  };
+
+  const handleAddTag = async (articleId, payload) => {
+    const res = await api.addArticleTag(articleId, payload);
+    setArticles((prev) =>
+      prev.map((a) => (a.id === articleId ? { ...a, tags: res.tags } : a))
+    );
+    setSelectedArticle((prev) =>
+      prev?.id === articleId ? { ...prev, tags: res.tags } : prev
+    );
+    loadOverview();
+  };
+
+  const handleRemoveTag = async (articleId, tagId) => {
+    await api.removeArticleTag(articleId, tagId);
+    setArticles((prev) =>
+      prev.map((a) =>
+        a.id === articleId
+          ? { ...a, tags: (a.tags || []).filter((tg) => tg.id !== tagId) }
+          : a
+      )
+    );
+    setSelectedArticle((prev) =>
+      prev?.id === articleId
+        ? { ...prev, tags: (prev.tags || []).filter((tg) => tg.id !== tagId) }
+        : prev
+    );
+    loadOverview();
+  };
+
+  const handleMarkAllRead = async () => {
+    const payload = {};
+    if (selection.type === 'feed') payload.feedId = selection.id;
+    else if (selection.type === 'folder') payload.folderId = selection.id;
+    else if (selection.type === 'tag') payload.tagId = selection.id;
+    await api.markAllRead(payload);
+    setArticles((prev) => prev.map((a) => ({ ...a, is_read: true })));
+    loadOverview();
+  };
+
+  // Keyboard Shortcuts (Google Reader / Inoreader style)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+        if (e.key === 'Escape') e.target.blur();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (activeModal) setActiveModal(null);
+        else setSelectedArticle(null);
+        return;
+      }
+
+      if (activeModal) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === '?') {
+        e.preventDefault();
+        setActiveModal('shortcuts');
+      } else if (e.key === 'r') {
+        handleRefreshAll();
+      } else if (e.key === 'j' || e.key === 'k') {
+        if (articles.length === 0) return;
+        const idx = articles.findIndex((a) => a.id === selectedArticle?.id);
+        const nextIdx =
+          e.key === 'j'
+            ? Math.min(articles.length - 1, idx + 1)
+            : Math.max(0, idx <= 0 ? 0 : idx - 1);
+        handleSelectArticle(articles[nextIdx]);
+      } else if (e.key === 'm' && selectedArticle) {
+        handleToggleRead(selectedArticle);
+      } else if (e.key === 's' && selectedArticle) {
+        handleToggleStar(selectedArticle);
+      } else if (e.key === 'b' && selectedArticle) {
+        handleToggleReadLater(selectedArticle);
+      } else if ((e.key === 'o' || e.key === 'v') && selectedArticle?.url) {
+        window.open(selectedArticle.url, '_blank', 'noopener,noreferrer');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activeModal,
+    articles,
+    selectedArticle,
+    handleRefreshAll,
+    handleSelectArticle,
+    handleToggleRead,
+    handleToggleStar,
+    handleToggleReadLater,
+  ]);
+
+  const currentTitle =
+    selection.type === 'view'
+      ? {
+          all: t('nav.allArticles'),
+          unread: t('nav.unread'),
+          starred: t('nav.starred'),
+          read_later: t('nav.readLater'),
+          recent: t('nav.recentlyRead'),
+        }[selection.id] || t('nav.allArticles')
+      : selection.label;
+
+  return (
+    <div className="h-screen w-screen flex overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        overview={overview}
+        selection={selection}
+        onSelect={(sel) => {
+          setSelection(sel);
+          setSelectedArticle(null);
+          if (window.innerWidth < 1024) setSidebarOpen(false);
+        }}
+        onOpenAddFeed={() => setActiveModal('addFeed')}
+        onCreateFolder={async (name) => {
+          await api.createFolder(name);
+          loadOverview();
+        }}
+        onDeleteFolder={async (id) => {
+          await api.deleteFolder(id);
+          if (selection.type === 'folder' && selection.id === id) {
+            setSelection({ type: 'view', id: 'all', label: '' });
+          }
+          loadOverview();
+        }}
+        onDeleteFeed={async (id) => {
+          await api.deleteFeed(id);
+          if (selection.type === 'feed' && selection.id === id) {
+            setSelection({ type: 'view', id: 'all', label: '' });
+          }
+          loadOverview();
+          loadArticles();
+        }}
+        onRefreshFeed={handleRefreshFeed}
+        onOpenOpml={() => setActiveModal('opml')}
+        onOpenRules={() => setActiveModal('rules')}
+        onOpenSettings={() => setActiveModal('settings')}
+        onOpenShortcuts={() => setActiveModal('shortcuts')}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <TopBar
+          title={currentTitle}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((v) => !v)}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchInputRef={searchInputRef}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          unreadOnly={unreadOnly}
+          onToggleUnreadOnly={() => setUnreadOnly((v) => !v)}
+          sort={sort}
+          onToggleSort={() =>
+            setSort((s) => (s === 'newest' ? 'oldest' : 'newest'))
+          }
+          refreshing={refreshing}
+          onRefreshAll={handleRefreshAll}
+          onMarkAllRead={handleMarkAllRead}
+          theme={theme}
+          onToggleTheme={() =>
+            setTheme((th) => (th === 'dark' ? 'light' : 'dark'))
+          }
+        />
+
+        {/* Main Split Workspace */}
+        <div className="flex-1 flex min-h-0 overflow-hidden">
+          {/* Article Stream */}
+          <div
+            className={`overflow-y-auto bg-white dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 ${
+              selectedArticle
+                ? 'hidden lg:block lg:w-[420px] xl:w-[460px] shrink-0'
+                : 'flex-1'
+            }`}
+          >
+            <ArticleList
+              articles={articles}
+              loading={loadingArticles}
+              viewMode={viewMode}
+              selectedId={selectedArticle?.id}
+              onSelectArticle={handleSelectArticle}
+              onToggleRead={handleToggleRead}
+              onToggleStar={handleToggleStar}
+              onToggleReadLater={handleToggleReadLater}
+            />
+          </div>
+
+          {/* Reading Pane */}
+          <div
+            className={`flex-1 flex min-w-0 overflow-hidden ${
+              selectedArticle ? 'flex' : 'hidden lg:flex'
+            }`}
+          >
+            <ArticleReader
+              article={selectedArticle}
+              allTags={overview.tags}
+              onClose={() => setSelectedArticle(null)}
+              onToggleRead={handleToggleRead}
+              onToggleStar={handleToggleStar}
+              onToggleReadLater={handleToggleReadLater}
+              onFetchFull={handleFetchFull}
+              fetchingFull={fetchingFull}
+              onAddTag={handleAddTag}
+              onRemoveTag={handleRemoveTag}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Modals */}
+      {activeModal === 'addFeed' && (
+        <AddFeedModal
+          folders={overview.folders}
+          onClose={() => setActiveModal(null)}
+          onSubscribed={() => {
+            loadOverview();
+            loadArticles();
+          }}
+        />
+      )}
+
+      {activeModal === 'opml' && (
+        <OpmlModal
+          onClose={() => setActiveModal(null)}
+          onImported={() => {
+            loadOverview();
+            loadArticles();
+          }}
+        />
+      )}
+
+      {activeModal === 'rules' && (
+        <RulesModal
+          feeds={overview.feeds}
+          tags={overview.tags}
+          onClose={() => setActiveModal(null)}
+          onRulesChanged={() => {
+            loadOverview();
+            loadArticles();
+          }}
+        />
+      )}
+
+      {activeModal === 'settings' && (
+        <SettingsModal
+          settings={overview.settings}
+          theme={theme}
+          viewMode={viewMode}
+          onClose={() => setActiveModal(null)}
+          onSave={async (next) => {
+            setTheme(next.theme);
+            setViewMode(next.view_mode);
+            await api.updateSettings(next);
+            loadOverview();
+          }}
+        />
+      )}
+
+      {activeModal === 'shortcuts' && (
+        <ShortcutsModal onClose={() => setActiveModal(null)} />
+      )}
+    </div>
+  );
+}

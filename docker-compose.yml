@@ -1,0 +1,13 @@
+services:
+  rissly:
+    build: .
+    container_name: rissly
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - RISSLY_DB_PATH=/app/data/rissly.db
+    restart: unless-stopped

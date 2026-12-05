@@ -1,0 +1,143 @@
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { resetDbForTests } from '../server/db.js';
+import { createApp } from '../server/index.js';
+import { parseOpml, generateOpml, applyRulesToArticle } from '../server/feedService.js';
+
+describe('Rissly Backend & API', () => {
+  let db;
+  let server;
+  let baseUrl;
+
+  before(async () => {
+    db = resetDbForTests(':memory:');
+    const { app } = createApp(db);
+    await new Promise((resolve) => {
+      server = http.createServer(app);
+      server.listen(0, '127.0.0.1', () => {
+        const addr = server.address();
+        baseUrl = `http://127.0.0.1:${addr.port}`;
+        resolve();
+      });
+    });
+  });
+
+  after(async () => {
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('GET /api/health returns ok', async () => {
+    const res = await fetch(`${baseUrl}/api/health`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'ok');
+    assert.equal(body.app, 'Rissly');
+  });
+
+  it('GET /api/overview returns seeded folders, feeds, tags, and settings', async () => {
+    const res = await fetch(`${baseUrl}/api/overview`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.ok(Array.isArray(body.folders));
+    assert.ok(body.folders.length >= 2);
+    assert.ok(Array.isArray(body.feeds));
+    assert.ok(body.feeds.length >= 5);
+    assert.ok(body.settings.language);
+  });
+
+  it('POST /api/folders creates and DELETE removes a folder', async () => {
+    const createRes = await fetch(`${baseUrl}/api/folders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Design' }),
+    });
+    assert.equal(createRes.status, 201);
+    const folder = await createRes.json();
+    assert.equal(folder.name, 'Design');
+
+    const delRes = await fetch(`${baseUrl}/api/folders/${folder.id}`, {
+      method: 'DELETE',
+    });
+    assert.equal(delRes.status, 200);
+  });
+
+  it('Automation rules engine stars matching articles', async () => {
+    const feed = db.prepare('SELECT id FROM feeds LIMIT 1').get();
+    const ruleRes = await fetch(`${baseUrl}/api/rules`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Star Rust articles',
+        match_field: 'title',
+        match_operator: 'contains',
+        match_value: 'Rust',
+        action_type: 'star',
+      }),
+    });
+    assert.equal(ruleRes.status, 201);
+
+    const insertArt = db
+      .prepare(
+        `INSERT INTO articles (feed_id, guid, title, url, summary, content)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        feed.id,
+        'test-guid-1',
+        'Why Rust is awesome',
+        'https://example.com/rust',
+        'Summary',
+        '<p>Content</p>'
+      );
+    const articleId = Number(insertArt.lastInsertRowid);
+
+    applyRulesToArticle(db, {
+      id: articleId,
+      feed_id: feed.id,
+      title: 'Why Rust is awesome',
+      summary: 'Summary',
+      content: '<p>Content</p>',
+      author: '',
+    });
+
+    const updated = db
+      .prepare('SELECT is_starred FROM articles WHERE id = ?')
+      .get(articleId);
+    assert.equal(updated.is_starred, 1);
+  });
+
+  it('OPML parse and generate round-trip works', () => {
+    const sampleOpml = `<?xml version="1.0" encoding="UTF-8"?>
+      <opml version="2.0">
+        <head><title>Test</title></head>
+        <body>
+          <outline text="News" title="News">
+            <outline type="rss" text="Example Feed" xmlUrl="https://example.com/feed.xml" htmlUrl="https://example.com" />
+          </outline>
+        </body>
+      </opml>`;
+    const parsed = parseOpml(sampleOpml);
+    assert.equal(parsed.length, 1);
+    assert.equal(parsed[0].folderName, 'News');
+    assert.equal(parsed[0].url, 'https://example.com/feed.xml');
+
+    const exported = generateOpml(db);
+    assert.ok(exported.includes('Rissly Subscriptions'));
+    assert.ok(exported.includes('xmlUrl='));
+  });
+
+  it('PATCH /api/settings updates language and theme', async () => {
+    const res = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: 'es', theme: 'dark' }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.settings.language, 'es');
+    assert.equal(body.settings.theme, 'dark');
+  });
+});
