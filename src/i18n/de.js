@@ -35,6 +35,7 @@ export default {
     viewExpanded: 'Erweiterte Ansicht',
     themeLight: 'Helles Design',
     themeDark: 'Dunkles Design',
+    toggleReadingPane: 'Lesebereich ein-/ausblenden',
     language: 'Sprache',
   },
   articles: {

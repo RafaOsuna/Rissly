@@ -12,6 +12,7 @@ import {
   Moon,
   Filter,
   ArrowUpDown,
+  PanelRight,
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
@@ -32,6 +33,8 @@ export default function TopBar({
   refreshing,
   onRefreshAll,
   onMarkAllRead,
+  showReadingPane,
+  onToggleReadingPane,
   theme,
   onToggleTheme,
 }) {
@@ -154,6 +157,20 @@ export default function TopBar({
           className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-orange-500' : ''}`} />
+        </button>
+
+        {/* Toggle right-hand reading pane */}
+        <button
+          type="button"
+          onClick={onToggleReadingPane}
+          title={t('topbar.toggleReadingPane')}
+          className={`hidden lg:flex p-2 rounded-lg transition cursor-pointer ${
+            showReadingPane
+              ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <PanelRight className="w-4 h-4" />
         </button>
 
         {/* Theme toggle */}

@@ -35,6 +35,7 @@ export default {
     viewExpanded: '展开视图',
     themeLight: '浅色主题',
     themeDark: '深色主题',
+    toggleReadingPane: '显示/隐藏阅读面板',
     language: '语言',
   },
   articles: {

@@ -35,6 +35,7 @@ export default {
     viewExpanded: 'Expanded view',
     themeLight: 'Light theme',
     themeDark: 'Dark theme',
+    toggleReadingPane: 'Toggle reading pane',
     language: 'Language',
   },
   articles: {

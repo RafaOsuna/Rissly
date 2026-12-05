@@ -35,6 +35,7 @@ export default {
     viewExpanded: 'Vista expandida',
     themeLight: 'Tema claro',
     themeDark: 'Tema oscuro',
+    toggleReadingPane: 'Mostrar/ocultar panel de lectura',
     language: 'Idioma',
   },
   articles: {
