@@ -57,6 +57,11 @@ export default function App() {
   const [showReadingPane, setShowReadingPane] = useState(
     () => localStorage.getItem('rissly_show_pane') !== 'false'
   );
+  const [listWidth, setListWidth] = useState(() => {
+    const saved = Number(localStorage.getItem('rissly_list_width'));
+    return saved >= 260 && saved <= 900 ? saved : 440;
+  });
+  const [isResizing, setIsResizing] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [sort, setSort] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,6 +74,7 @@ export default function App() {
 
   const [activeModal, setActiveModal] = useState(null);
   const searchInputRef = useRef(null);
+  const splitContainerRef = useRef(null);
 
   // Sync dark mode & accent color on <html>
   useEffect(() => {
@@ -100,6 +106,42 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('rissly_show_pane', String(showReadingPane));
   }, [showReadingPane]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_list_width', String(listWidth));
+  }, [listWidth]);
+
+  const startResize = useCallback((e) => {
+    e.preventDefault();
+    setIsResizing(true);
+    const startX = e.clientX;
+    const startWidth = listWidth;
+    const maxWidth = Math.max(
+      340,
+      (splitContainerRef.current?.clientWidth || 1000) - 320
+    );
+
+    const onMouseMove = (moveEvent) => {
+      const next = Math.min(
+        maxWidth,
+        Math.max(260, startWidth + (moveEvent.clientX - startX))
+      );
+      setListWidth(next);
+    };
+
+    const onMouseUp = () => {
+      setIsResizing(false);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  }, [listWidth]);
 
   const loadOverview = useCallback(async () => {
     if (!authState.user) return;
@@ -481,12 +523,22 @@ export default function App() {
         />
 
         {/* Main Split Workspace */}
-        <div className="flex-1 flex min-h-0 overflow-hidden relative">
+        <div
+          ref={splitContainerRef}
+          className="flex-1 flex min-h-0 overflow-hidden relative"
+        >
           {/* Article Stream */}
           <div
-            className={`overflow-y-auto bg-white dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 ${
-              showReadingPane && selectedArticle
-                ? 'hidden lg:block lg:w-[420px] xl:w-[460px] shrink-0'
+            style={
+              showReadingPane
+                ? { '--rissly-list-w': `${listWidth}px` }
+                : undefined
+            }
+            className={`overflow-y-auto bg-white dark:bg-slate-900/60 ${
+              showReadingPane
+                ? selectedArticle
+                  ? 'hidden lg:block lg:w-[var(--rissly-list-w)] shrink-0'
+                  : 'flex-1 lg:flex-none lg:w-[var(--rissly-list-w)] shrink-0'
                 : 'flex-1'
             }`}
           >
@@ -501,6 +553,28 @@ export default function App() {
               onToggleReadLater={handleToggleReadLater}
             />
           </div>
+
+          {/* Draggable Split-Pane Divider */}
+          {showReadingPane && (
+            <div
+              onMouseDown={startResize}
+              role="separator"
+              aria-orientation="vertical"
+              className={`hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center group transition-colors border-x border-slate-200/80 dark:border-slate-800 ${
+                isResizing
+                  ? 'bg-orange-500/25'
+                  : 'bg-slate-50 dark:bg-slate-900 hover:bg-orange-500/15'
+              }`}
+            >
+              <div
+                className={`w-0.5 h-8 rounded-full transition-colors ${
+                  isResizing
+                    ? 'bg-orange-500'
+                    : 'bg-slate-300 dark:bg-slate-700 group-hover:bg-orange-500'
+                }`}
+              />
+            </div>
+          )}
 
           {/* Reading Pane (Right Column when enabled, or overlay when an article is opened) */}
           {showReadingPane ? (

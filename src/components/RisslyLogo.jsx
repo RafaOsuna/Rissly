@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Custom Rissly logo combining a stylized "R" with classic RSS broadcast waves.
+ * Modern Rissly logo: a sleek rounded feed-card badge with bold RSS signal arcs.
  */
 export default function RisslyLogo({ size = 32, className = '' }) {
   return (
@@ -15,37 +15,40 @@ export default function RisslyLogo({ size = 32, className = '' }) {
       aria-label="Rissly logo"
     >
       <defs>
-        <linearGradient id="risslyGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+        <linearGradient id="risslyGrad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="var(--color-orange-500, #f97316)" />
           <stop offset="100%" stopColor="var(--color-amber-500, #f59e0b)" />
         </linearGradient>
       </defs>
+      {/* Outer squircle */}
       <rect width="64" height="64" rx="16" fill="url(#risslyGrad)" />
-      {/* Stylized R stem + upper loop */}
+      {/* Subtle inner feed-page card */}
+      <rect
+        x="11"
+        y="11"
+        width="42"
+        height="42"
+        rx="10"
+        fill="white"
+        fillOpacity="0.16"
+      />
+      {/* Classic balanced RSS broadcast dot + 2 crisp arcs */}
+      <circle cx="21" cy="43" r="4.5" fill="white" />
       <path
-        d="M18 46V18H29C34.5 18 38.5 21.5 38.5 26.5C38.5 31.5 34.5 35 29 35H18"
+        d="M17.5 30.5C26.3366 30.5 33.5 37.6634 33.5 46.5"
         stroke="white"
         strokeWidth="5"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
-      {/* RSS broadcast dot */}
-      <circle cx="29" cy="45" r="3.6" fill="white" />
-      {/* RSS inner arc */}
       <path
-        d="M29 36.5C33.7 36.5 37.5 40.3 37.5 45"
+        d="M17.5 19C32.6878 19 45 31.3122 45 46.5"
         stroke="white"
-        strokeWidth="4.2"
+        strokeWidth="5"
         strokeLinecap="round"
+        strokeOpacity="0.92"
       />
-      {/* RSS outer arc */}
-      <path
-        d="M29 27.5C38.7 27.5 46.5 35.3 46.5 45"
-        stroke="white"
-        strokeWidth="4.2"
-        strokeLinecap="round"
-        opacity="0.92"
-      />
+      {/* Subtle top-right reading-spark accent */}
+      <circle cx="45.5" cy="18.5" r="3" fill="white" fillOpacity="0.85" />
     </svg>
   );
 }
