@@ -163,34 +163,7 @@ export default function App() {
     const timer = setTimeout(() => {
       loadArticles();
     }, searchQuery ? 200 : 0);
-    const handleLogout = async () => {
-    await api.logout();
-    setActiveModal(null);
-    setSelectedArticle(null);
-    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
-  };
-
-  if (authState.loading) {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (!authState.user) {
-    return (
-      <AuthPage
-        hasUsers={authState.hasUsers}
-        googleEnabled={authState.googleEnabled}
-        onAuthenticated={(user) =>
-          setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
-        }
-      />
-    );
-  }
-
-  return () => clearTimeout(timer);
+    return () => clearTimeout(timer);
   }, [loadArticles, searchQuery]);
 
   // If initial launch has 0 articles, poll once after 2.5s so background starter fetch appears
@@ -200,34 +173,7 @@ export default function App() {
         loadOverview();
         loadArticles();
       }, 2500);
-      const handleLogout = async () => {
-    await api.logout();
-    setActiveModal(null);
-    setSelectedArticle(null);
-    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
-  };
-
-  if (authState.loading) {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (!authState.user) {
-    return (
-      <AuthPage
-        hasUsers={authState.hasUsers}
-        googleEnabled={authState.googleEnabled}
-        onAuthenticated={(user) =>
-          setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
-        }
-      />
-    );
-  }
-
-  return () => clearTimeout(tmr);
+      return () => clearTimeout(tmr);
     }
   }, [loadingArticles, articles.length, overview.feeds.length, loadOverview, loadArticles]);
 
@@ -413,34 +359,7 @@ export default function App() {
     };
 
     window.addEventListener('keydown', onKeyDown);
-    const handleLogout = async () => {
-    await api.logout();
-    setActiveModal(null);
-    setSelectedArticle(null);
-    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
-  };
-
-  if (authState.loading) {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (!authState.user) {
-    return (
-      <AuthPage
-        hasUsers={authState.hasUsers}
-        googleEnabled={authState.googleEnabled}
-        onAuthenticated={(user) =>
-          setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
-        }
-      />
-    );
-  }
-
-  return () => window.removeEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     activeModal,
     articles,
