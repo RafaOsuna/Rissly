@@ -137,10 +137,14 @@ function seedDefaults(db) {
   const defaultSettings = {
     language: 'en',
     theme: 'light',
+    accent_color: 'orange',
     view_mode: 'magazine',
     refresh_interval: '15',
     reader_font: 'sans',
     reader_font_size: '17',
+    reader_sepia: 'false',
+    hide_empty: 'false',
+    show_reading_pane: 'true',
     mark_read_on_open: 'true',
   };
 

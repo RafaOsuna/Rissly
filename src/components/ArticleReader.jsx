@@ -18,6 +18,10 @@ import { useI18n } from '../i18n/index.jsx';
 export default function ArticleReader({
   article,
   allTags,
+  fontStyle = 'sans',
+  sepia = false,
+  onToggleFontStyle,
+  onToggleSepia,
   onClose,
   onToggleRead,
   onToggleStar,
@@ -27,9 +31,7 @@ export default function ArticleReader({
   onAddTag,
   onRemoveTag,
 }) {
-  const { t, lang } = useI18n();
-  const [fontStyle, setFontStyle] = useState('sans');
-  const [sepia, setSepia] = useState(false);
+  const { t, dateLocale } = useI18n();
   const [copied, setCopied] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [showTagMenu, setShowTagMenu] = useState(false);
@@ -68,7 +70,7 @@ export default function ArticleReader({
   };
 
   const formattedDate = new Date(article.published_at).toLocaleString(
-    lang === 'es' ? 'es-ES' : 'en-US',
+    dateLocale,
     {
       dateStyle: 'medium',
       timeStyle: 'short',
@@ -162,24 +164,28 @@ export default function ArticleReader({
 
         <div className="flex items-center gap-1">
           {/* Font & Sepia controls */}
-          <button
-            type="button"
-            onClick={() => setFontStyle((f) => (f === 'sans' ? 'serif' : 'sans'))}
-            className="px-2 py-1 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-          >
-            {fontStyle === 'sans' ? t('articles.fontSerif') : t('articles.fontSans')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSepia((s) => !s)}
-            className={`px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition ${
-              sepia
-                ? 'bg-amber-200/70 text-amber-900'
-                : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            {t('articles.sepiaMode')}
-          </button>
+          {onToggleFontStyle && (
+            <button
+              type="button"
+              onClick={onToggleFontStyle}
+              className="px-2 py-1 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+            >
+              {fontStyle === 'sans' ? t('articles.fontSerif') : t('articles.fontSans')}
+            </button>
+          )}
+          {onToggleSepia && (
+            <button
+              type="button"
+              onClick={onToggleSepia}
+              className={`px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition ${
+                sepia
+                  ? 'bg-amber-200/70 text-amber-900'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {t('articles.sepiaMode')}
+            </button>
+          )}
 
           {article.url && (
             <>

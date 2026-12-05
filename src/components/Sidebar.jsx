@@ -28,6 +28,7 @@ export default function Sidebar({
   open,
   onClose,
   overview,
+  hideEmpty,
   selection,
   onSelect,
   onOpenAddFeed,
@@ -67,7 +68,9 @@ export default function Sidebar({
     { id: 'recent', label: t('nav.recentlyRead'), icon: History, count: null },
   ];
 
-  const uncategorizedFeeds = feeds.filter((f) => !f.folder_id);
+  const uncategorizedFeeds = feeds.filter(
+    (f) => !f.folder_id && (!hideEmpty || (f.unread_count || 0) > 0)
+  );
 
   const isSelected = (type, id) => selection.type === type && selection.id === id;
 
@@ -282,11 +285,15 @@ export default function Sidebar({
 
             <div className="space-y-1">
               {folders.map((folder) => {
-                const folderFeeds = feeds.filter((f) => f.folder_id === folder.id);
-                const folderUnread = folderFeeds.reduce(
+                const allFolderFeeds = feeds.filter((f) => f.folder_id === folder.id);
+                const folderUnread = allFolderFeeds.reduce(
                   (sum, f) => sum + (f.unread_count || 0),
                   0
                 );
+                if (hideEmpty && folderUnread === 0) return null;
+                const folderFeeds = hideEmpty
+                  ? allFolderFeeds.filter((f) => (f.unread_count || 0) > 0)
+                  : allFolderFeeds;
                 const isExpanded = expandedFolders[folder.id] ?? true;
                 const active = isSelected('folder', folder.id);
 

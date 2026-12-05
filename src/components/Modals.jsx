@@ -10,8 +10,19 @@ import {
   Settings,
   Keyboard,
 } from 'lucide-react';
-import { useI18n } from '../i18n/index.jsx';
+import { useI18n, SUPPORTED_LANGUAGES } from '../i18n/index.jsx';
 import { api } from '../api/client.js';
+
+const ACCENT_COLORS = [
+  { id: 'orange', hex: '#f97316' },
+  { id: 'blue', hex: '#3b82f6' },
+  { id: 'emerald', hex: '#10b981' },
+  { id: 'violet', hex: '#8b5cf6' },
+  { id: 'rose', hex: '#f43f5e' },
+  { id: 'teal', hex: '#14b8a6' },
+  { id: 'indigo', hex: '#6366f1' },
+  { id: 'amber', hex: '#f59e0b' },
+];
 
 function ModalShell({ title, icon: Icon, onClose, maxWidth = 'max-w-lg', children }) {
   return (
@@ -468,14 +479,24 @@ export function RulesModal({ feeds, tags, onClose, onRulesChanged }) {
 export function SettingsModal({
   settings,
   theme,
+  accentColor,
   viewMode,
+  readerFont,
+  readerSepia,
+  hideEmpty,
+  showReadingPane,
   onSave,
   onClose,
 }) {
   const { lang, setLang, t } = useI18n();
   const [localLang, setLocalLang] = useState(lang);
   const [localTheme, setLocalTheme] = useState(theme);
+  const [localAccent, setLocalAccent] = useState(accentColor || 'orange');
   const [localView, setLocalView] = useState(viewMode);
+  const [localFont, setLocalFont] = useState(readerFont || 'sans');
+  const [localSepia, setLocalSepia] = useState(Boolean(readerSepia));
+  const [localHideEmpty, setLocalHideEmpty] = useState(Boolean(hideEmpty));
+  const [localShowPane, setLocalShowPane] = useState(showReadingPane !== false);
   const [refreshInterval, setRefreshInterval] = useState(
     settings.refresh_interval || '15'
   );
@@ -490,7 +511,12 @@ export function SettingsModal({
     await onSave({
       language: localLang,
       theme: localTheme,
+      accent_color: localAccent,
       view_mode: localView,
+      reader_font: localFont,
+      reader_sepia: String(localSepia),
+      hide_empty: String(localHideEmpty),
+      show_reading_pane: String(localShowPane),
       refresh_interval: refreshInterval,
       mark_read_on_open: String(markReadOnOpen),
     });
@@ -499,50 +525,93 @@ export function SettingsModal({
   };
 
   return (
-    <ModalShell title={t('settings.title')} icon={Settings} onClose={onClose}>
+    <ModalShell title={t('settings.title')} icon={Settings} onClose={onClose} maxWidth="max-w-xl">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-xs font-medium mb-1">
-            {t('settings.languageLabel')}
-          </label>
-          <select
-            value={localLang}
-            onChange={(e) => setLocalLang(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-          >
-            <option value="en">English</option>
-            <option value="es">Español</option>
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium mb-1">
+              {t('settings.languageLabel')}
+            </label>
+            <select
+              value={localLang}
+              onChange={(e) => setLocalLang(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+            >
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1">
+              {t('settings.themeLabel')}
+            </label>
+            <select
+              value={localTheme}
+              onChange={(e) => setLocalTheme(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+            >
+              <option value="light">{t('settings.themeLight')}</option>
+              <option value="dark">{t('settings.themeDark')}</option>
+            </select>
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">
-            {t('settings.themeLabel')}
+          <label className="block text-xs font-medium mb-1.5">
+            {t('settings.accentColorLabel')}
           </label>
-          <select
-            value={localTheme}
-            onChange={(e) => setLocalTheme(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-          >
-            <option value="light">{t('settings.themeLight')}</option>
-            <option value="dark">{t('settings.themeDark')}</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            {ACCENT_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setLocalAccent(c.id)}
+                title={c.id}
+                className={`w-7 h-7 rounded-full transition cursor-pointer ${
+                  localAccent === c.id
+                    ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900 scale-110'
+                    : 'opacity-80 hover:opacity-100'
+                }`}
+                style={{ backgroundColor: c.hex }}
+              />
+            ))}
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium mb-1">
-            {t('settings.defaultViewLabel')}
-          </label>
-          <select
-            value={localView}
-            onChange={(e) => setLocalView(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-          >
-            <option value="list">{t('topbar.viewList')}</option>
-            <option value="magazine">{t('topbar.viewMagazine')}</option>
-            <option value="cards">{t('topbar.viewCards')}</option>
-            <option value="expanded">{t('topbar.viewExpanded')}</option>
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium mb-1">
+              {t('settings.defaultViewLabel')}
+            </label>
+            <select
+              value={localView}
+              onChange={(e) => setLocalView(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+            >
+              <option value="list">{t('topbar.viewList')}</option>
+              <option value="magazine">{t('topbar.viewMagazine')}</option>
+              <option value="cards">{t('topbar.viewCards')}</option>
+              <option value="expanded">{t('topbar.viewExpanded')}</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1">
+              {t('settings.readerFontLabel')}
+            </label>
+            <select
+              value={localFont}
+              onChange={(e) => setLocalFont(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+            >
+              <option value="sans">{t('articles.fontSans')}</option>
+              <option value="serif">{t('articles.fontSerif')}</option>
+            </select>
+          </div>
         </div>
 
         <div>
@@ -562,15 +631,47 @@ export function SettingsModal({
           </select>
         </div>
 
-        <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={markReadOnOpen}
-            onChange={(e) => setMarkReadOnOpen(e.target.checked)}
-            className="accent-orange-500"
-          />
-          {t('settings.markReadOnOpenLabel')}
-        </label>
+        <div className="space-y-2.5 pt-1">
+          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={localSepia}
+              onChange={(e) => setLocalSepia(e.target.checked)}
+              className="accent-orange-500"
+            />
+            {t('settings.readerSepiaLabel')}
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={localHideEmpty}
+              onChange={(e) => setLocalHideEmpty(e.target.checked)}
+              className="accent-orange-500"
+            />
+            {t('settings.hideEmptyLabel')}
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={localShowPane}
+              onChange={(e) => setLocalShowPane(e.target.checked)}
+              className="accent-orange-500"
+            />
+            {t('settings.showReadingPaneLabel')}
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={markReadOnOpen}
+              onChange={(e) => setMarkReadOnOpen(e.target.checked)}
+              className="accent-orange-500"
+            />
+            {t('settings.markReadOnOpenLabel')}
+          </label>
+        </div>
 
         <div className="flex items-center justify-between pt-2">
           {saved ? (

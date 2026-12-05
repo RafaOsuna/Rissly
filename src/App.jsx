@@ -35,6 +35,21 @@ export default function App() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('rissly_theme') || 'light'
   );
+  const [accentColor, setAccentColor] = useState(
+    () => localStorage.getItem('rissly_accent') || 'orange'
+  );
+  const [readerFont, setReaderFont] = useState(
+    () => localStorage.getItem('rissly_font') || 'sans'
+  );
+  const [readerSepia, setReaderSepia] = useState(
+    () => localStorage.getItem('rissly_sepia') === 'true'
+  );
+  const [hideEmpty, setHideEmpty] = useState(
+    () => localStorage.getItem('rissly_hide_empty') === 'true'
+  );
+  const [showReadingPane, setShowReadingPane] = useState(
+    () => localStorage.getItem('rissly_show_pane') !== 'false'
+  );
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [sort, setSort] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,15 +63,36 @@ export default function App() {
   const [activeModal, setActiveModal] = useState(null);
   const searchInputRef = useRef(null);
 
-  // Sync dark mode class on <html>
+  // Sync dark mode & accent color on <html>
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('rissly_theme', theme);
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-accent', accentColor);
+    localStorage.setItem('rissly_accent', accentColor);
+  }, [accentColor]);
+
+  useEffect(() => {
     localStorage.setItem('rissly_view', viewMode);
   }, [viewMode]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_font', readerFont);
+  }, [readerFont]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_sepia', String(readerSepia));
+  }, [readerSepia]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_hide_empty', String(hideEmpty));
+  }, [hideEmpty]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_show_pane', String(showReadingPane));
+  }, [showReadingPane]);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -327,6 +363,7 @@ export default function App() {
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         overview={overview}
+        hideEmpty={hideEmpty}
         selection={selection}
         onSelect={(sel) => {
           setSelection(sel);
@@ -386,11 +423,11 @@ export default function App() {
         />
 
         {/* Main Split Workspace */}
-        <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div className="flex-1 flex min-h-0 overflow-hidden relative">
           {/* Article Stream */}
           <div
             className={`overflow-y-auto bg-white dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 ${
-              selectedArticle
+              showReadingPane && selectedArticle
                 ? 'hidden lg:block lg:w-[420px] xl:w-[460px] shrink-0'
                 : 'flex-1'
             }`}
@@ -407,25 +444,64 @@ export default function App() {
             />
           </div>
 
-          {/* Reading Pane */}
-          <div
-            className={`flex-1 flex min-w-0 overflow-hidden ${
-              selectedArticle ? 'flex' : 'hidden lg:flex'
-            }`}
-          >
-            <ArticleReader
-              article={selectedArticle}
-              allTags={overview.tags}
-              onClose={() => setSelectedArticle(null)}
-              onToggleRead={handleToggleRead}
-              onToggleStar={handleToggleStar}
-              onToggleReadLater={handleToggleReadLater}
-              onFetchFull={handleFetchFull}
-              fetchingFull={fetchingFull}
-              onAddTag={handleAddTag}
-              onRemoveTag={handleRemoveTag}
-            />
-          </div>
+          {/* Reading Pane (Right Column when enabled, or overlay when an article is opened) */}
+          {showReadingPane ? (
+            <div
+              className={`flex-1 flex min-w-0 overflow-hidden ${
+                selectedArticle ? 'flex' : 'hidden lg:flex'
+              }`}
+            >
+              <ArticleReader
+                article={selectedArticle}
+                allTags={overview.tags}
+                fontStyle={readerFont}
+                sepia={readerSepia}
+                onToggleFontStyle={() =>
+                  setReaderFont((f) => (f === 'sans' ? 'serif' : 'sans'))
+                }
+                onToggleSepia={() => setReaderSepia((s) => !s)}
+                onClose={() => setSelectedArticle(null)}
+                onToggleRead={handleToggleRead}
+                onToggleStar={handleToggleStar}
+                onToggleReadLater={handleToggleReadLater}
+                onFetchFull={handleFetchFull}
+                fetchingFull={fetchingFull}
+                onAddTag={handleAddTag}
+                onRemoveTag={handleRemoveTag}
+              />
+            </div>
+          ) : (
+            selectedArticle && (
+              <div
+                className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 sm:p-6"
+                onClick={() => setSelectedArticle(null)}
+              >
+                <div
+                  className="w-full max-w-3xl h-[88vh] rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <ArticleReader
+                    article={selectedArticle}
+                    allTags={overview.tags}
+                    fontStyle={readerFont}
+                    sepia={readerSepia}
+                    onToggleFontStyle={() =>
+                      setReaderFont((f) => (f === 'sans' ? 'serif' : 'sans'))
+                    }
+                    onToggleSepia={() => setReaderSepia((s) => !s)}
+                    onClose={() => setSelectedArticle(null)}
+                    onToggleRead={handleToggleRead}
+                    onToggleStar={handleToggleStar}
+                    onToggleReadLater={handleToggleReadLater}
+                    onFetchFull={handleFetchFull}
+                    fetchingFull={fetchingFull}
+                    onAddTag={handleAddTag}
+                    onRemoveTag={handleRemoveTag}
+                  />
+                </div>
+              </div>
+            )
+          )}
         </div>
       </div>
 
@@ -467,11 +543,21 @@ export default function App() {
         <SettingsModal
           settings={overview.settings}
           theme={theme}
+          accentColor={accentColor}
           viewMode={viewMode}
+          readerFont={readerFont}
+          readerSepia={readerSepia}
+          hideEmpty={hideEmpty}
+          showReadingPane={showReadingPane}
           onClose={() => setActiveModal(null)}
           onSave={async (next) => {
             setTheme(next.theme);
+            setAccentColor(next.accent_color);
             setViewMode(next.view_mode);
+            setReaderFont(next.reader_font);
+            setReaderSepia(next.reader_sepia === 'true');
+            setHideEmpty(next.hide_empty === 'true');
+            setShowReadingPane(next.show_reading_pane === 'true');
             await api.updateSettings(next);
             loadOverview();
           }}

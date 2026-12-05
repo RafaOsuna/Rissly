@@ -12,7 +12,6 @@ import {
   Moon,
   Filter,
   ArrowUpDown,
-  Globe,
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
@@ -36,7 +35,7 @@ export default function TopBar({
   theme,
   onToggleTheme,
 }) {
-  const { lang, setLang, t } = useI18n();
+  const { t } = useI18n();
 
   const viewModes = [
     { id: 'list', icon: LayoutList, title: t('topbar.viewList') },
@@ -170,36 +169,6 @@ export default function TopBar({
             <Moon className="w-4 h-4" />
           )}
         </button>
-
-        {/* Language Selector EN / ES */}
-        <div
-          className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 text-xs font-semibold"
-          title={t('topbar.language')}
-        >
-          <Globe className="w-3.5 h-3.5 text-slate-400 mx-1.5 hidden sm:block" />
-          <button
-            type="button"
-            onClick={() => setLang('en')}
-            className={`px-2 py-1 rounded-md transition cursor-pointer ${
-              lang === 'en'
-                ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang('es')}
-            className={`px-2 py-1 rounded-md transition cursor-pointer ${
-              lang === 'es'
-                ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            ES
-          </button>
-        </div>
       </div>
     </header>
   );

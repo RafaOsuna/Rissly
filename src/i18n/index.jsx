@@ -1,8 +1,27 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import en from './en.js';
 import es from './es.js';
+import de from './de.js';
+import it from './it.js';
+import zh from './zh.js';
 
-const LOCALES = { en, es };
+const LOCALES = { en, es, de, it, zh };
+
+const DATE_LOCALES = {
+  en: 'en-US',
+  es: 'es-ES',
+  de: 'de-DE',
+  it: 'it-IT',
+  zh: 'zh-CN',
+};
+
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Español' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'it', label: 'Italiano' },
+  { code: 'zh', label: '中文' },
+];
 
 const I18nContext = createContext(null);
 
@@ -11,7 +30,8 @@ export function I18nProvider({ children, initialLang }) {
     const saved = localStorage.getItem('rissly_lang');
     if (saved && LOCALES[saved]) return saved;
     if (initialLang && LOCALES[initialLang]) return initialLang;
-    return navigator.language?.startsWith('es') ? 'es' : 'en';
+    const nav = navigator.language?.slice(0, 2);
+    return LOCALES[nav] ? nav : 'en';
   });
 
   const setLang = useCallback((nextLang) => {
@@ -28,7 +48,6 @@ export function I18nProvider({ children, initialLang }) {
         cur = cur?.[p];
       }
       if (typeof cur !== 'string') {
-        // Fallback to English
         cur = en;
         for (const p of parts) cur = cur?.[p];
       }
@@ -53,7 +72,7 @@ export function I18nProvider({ children, initialLang }) {
       if (hours < 24) return t('dates.hoursAgo', { n: hours });
       const days = Math.floor(hours / 24);
       if (days < 7) return t('dates.daysAgo', { n: days });
-      return d.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', {
+      return d.toLocaleDateString(DATE_LOCALES[lang] || 'en-US', {
         month: 'short',
         day: 'numeric',
         year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
@@ -63,7 +82,9 @@ export function I18nProvider({ children, initialLang }) {
   );
 
   return (
-    <I18nContext.Provider value={{ lang, setLang, t, formatRelativeDate }}>
+    <I18nContext.Provider
+      value={{ lang, setLang, t, formatRelativeDate, dateLocale: DATE_LOCALES[lang] || 'en-US' }}
+    >
       {children}
     </I18nContext.Provider>
   );
