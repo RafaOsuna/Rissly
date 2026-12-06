@@ -4,13 +4,7 @@ import TopBar from './components/TopBar.jsx';
 import ArticleList from './components/ArticleList.jsx';
 import ArticleReader from './components/ArticleReader.jsx';
 import AuthPage from './components/AuthPage.jsx';
-import {
-  AddFeedModal,
-  OpmlModal,
-  RulesModal,
-  SettingsModal,
-  ShortcutsModal,
-} from './components/Modals.jsx';
+import { AddFeedModal, SettingsModal } from './components/Modals.jsx';
 import { api } from './api/client.js';
 import { useI18n } from './i18n/index.jsx';
 
@@ -378,7 +372,7 @@ export default function App() {
         searchInputRef.current?.focus();
       } else if (e.key === '?') {
         e.preventDefault();
-        setActiveModal('shortcuts');
+        setActiveModal('settings-shortcuts');
       } else if (e.key === 'r') {
         handleRefreshAll();
       } else if (e.key === 'j' || e.key === 'k') {
@@ -485,10 +479,7 @@ export default function App() {
           loadArticles();
         }}
         onRefreshFeed={handleRefreshFeed}
-        onOpenOpml={() => setActiveModal('opml')}
-        onOpenRules={() => setActiveModal('rules')}
         onOpenSettings={() => setActiveModal('settings')}
-        onOpenShortcuts={() => setActiveModal('shortcuts')}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -520,7 +511,6 @@ export default function App() {
           onToggleTheme={() =>
             setTheme((th) => (th === 'dark' ? 'light' : 'dark'))
           }
-          onLogout={handleLogout}
         />
 
         {/* Main Split Workspace */}
@@ -650,36 +640,22 @@ export default function App() {
         />
       )}
 
-      {activeModal === 'opml' && (
-        <OpmlModal
-          onClose={() => setActiveModal(null)}
-          onImported={() => {
-            loadOverview();
-            loadArticles();
-          }}
-        />
-      )}
-
-      {activeModal === 'rules' && (
-        <RulesModal
+      {(activeModal === 'settings' || activeModal === 'settings-shortcuts') && (
+        <SettingsModal
+          initialTab={activeModal === 'settings-shortcuts' ? 'shortcuts' : 'general'}
+          settings={overview.settings}
+          folders={overview.folders}
           feeds={overview.feeds}
           tags={overview.tags}
-          onClose={() => setActiveModal(null)}
-          onRulesChanged={() => {
-            loadOverview();
-            loadArticles();
-          }}
-        />
-      )}
-
-      {activeModal === 'settings' && (
-        <SettingsModal
-          settings={overview.settings}
           currentUser={authState.user}
           onLogout={handleLogout}
           onProfileUpdated={(user) =>
             setAuthState((prev) => ({ ...prev, user }))
           }
+          onOverviewChanged={() => {
+            loadOverview();
+            loadArticles();
+          }}
           theme={theme}
           accentColor={accentColor}
           viewMode={viewMode}
@@ -698,10 +674,6 @@ export default function App() {
             loadOverview();
           }}
         />
-      )}
-
-      {activeModal === 'shortcuts' && (
-        <ShortcutsModal onClose={() => setActiveModal(null)} />
       )}
     </div>
   );
