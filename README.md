@@ -1,6 +1,16 @@
-# Rissly — Modern RSS & Atom Feed Reader
+<p align="center">
+  <img src="docs/logo.svg" alt="Rissly Logo" width="96" height="96" />
+</p>
 
-**Rissly** is a fast, self-hosted RSS and Atom feed reader inspired by **Google Reader**, **Inoreader**, and **FreshRSS**, featuring a clean modern interface, full-text article extraction, automation rules, FreshRSS-style subscription management, mobile app sync, and multi-language support.
+<h1 align="center">Rissly</h1>
+
+<p align="center">
+  <strong>Modern, Self-Hosted RSS &amp; Atom Feed Reader</strong>
+</p>
+
+---
+
+**Rissly** is a fast, self-hosted RSS and Atom feed reader featuring a clean modern interface, full-text article extraction, automation rules, dedicated subscription management, mobile app sync, and multi-language support.
 
 ---
 
@@ -26,7 +36,7 @@
   - **Google OAuth 2.0** sign-in (*Continue with Google*).
   - First registered user automatically receives **Administrator** privileges (`admin`) with access to the registered users list in **Settings → Users**.
   - Users can update their email, password, and dedicated **Mobile Sync App Password**.
-- **Google Reader & Inoreader Workflows**:
+- **Smart Views & Reading Workflows**:
   - Smart Views: *All Articles* (shows unread count when *Unread only* is active), *Unread*, *Starred*, *Read Later*, *Recently Read*.
   - Default **Unread only** filter on the main page (toggleable anytime).
   - 4 View Modes: *List*, *Magazine*, *Cards*, *Expanded*.
@@ -34,8 +44,8 @@
   - **Automation Rules** (automatically star, tag, mark as read, or save for later based on keywords, author, or feed).
   - **Customizable Share Menu**: Copy link, Copy title & link, System share, Email, WhatsApp, Telegram, X / Twitter, LinkedIn, Reddit, and Bluesky (individually toggleable in **Settings → General**).
   - Instant search, sort order, and keyboard shortcuts (`j`/`k`, `m`, `s`, `b`, `o`/`v`, `r`, `/`, `?`).
-- **FreshRSS-Style Subscription Management**:
-  - Dedicated modal outside Settings with separate tabs for **Feeds** (search, status, rename, move folder, refresh, unsubscribe), **Folders** (create, rename, delete, feed counts), and **Import / Export** (OPML 2.0).
+- **Dedicated Subscription Management**:
+  - Clean management modal outside Settings with separate tabs for **Feeds** (search, status, rename, move folder, refresh, unsubscribe), **Folders** (create, rename, delete, feed counts), and **Import / Export** (OPML 2.0).
 - **Rich Customization & Resizable Layout**:
   - **Resizable Columns**: Drag the vertical dividers on both the left sidebar and the right reading pane to adjust widths freely.
   - **Top Bar Reading Pane Toggle**: Show or hide the right-hand reading pane with one click (or set the default in **Settings → Interface**).
@@ -43,7 +53,7 @@
   - **Interface**: Light & Dark themes + **8 Accent Colors** (*Orange*, *Blue*, *Emerald*, *Violet*, *Rose*, *Teal*, *Indigo*, *Amber*).
   - **Reading**: **5 Font Families** (*Modern Sans*, *Classic Serif*, *Humanist Sans*, *Editorial Book*, *Monospace*), **5 Reading Themes** (*Default*, *Warm Sepia*, *Soft Paper*, *High Contrast*, *Night Slate*), and **Font Size** (`14px`–`20px`).
 - **5 Interface Languages**: **English**, **Español**, **Deutsch**, **Italiano**, and **中文** (selectable in **Settings → General**).
-- **Mobile App Sync (FreshRSS / Google Reader API)**: Sync with **Agr Reader**, **Reeder**, **NetNewsWire**, **FeedMe**, and **ReadYou** via `/api/greader.php`.
+- **Mobile App Sync**: Standard sync API (`/api/greader.php`) compatible with popular iOS and Android RSS readers.
 - **Zero-Config SQLite Persistence**: Uses Node.js built-in `node:sqlite` (no native C++ compiler required).
 
 ---
@@ -123,11 +133,11 @@ Requires **Node.js 22.5+** (or **Node.js 24 LTS** recommended).
 
 ---
 
-## Mobile App Sync (FreshRSS / Google Reader API)
+## Mobile App Sync
 
-Rissly includes a **FreshRSS / Google Reader compatible API** (`/api/greader.php`), so you can sync your subscriptions, unread counts, and starred articles with mobile apps like **Agr Reader**, **Reeder**, **NetNewsWire**, **FeedMe**, and **ReadYou**:
+Rissly includes a standard sync API (`/api/greader.php`) so you can sync your subscriptions, unread counts, and starred articles with mobile RSS clients (such as **Agr Reader**, **Reeder**, **NetNewsWire**, **FeedMe**, and **ReadYou**):
 
-1. In your mobile app, choose **FreshRSS** (or **Google Reader**).
+1. In your mobile app, select **FreshRSS** or **Google Reader** server type.
 2. Enter Server URL: `http://<your-server>:3000/api/greader.php`
 3. Enter your Rissly username (or email) and password — or set a dedicated **App Password** in **Settings → Users** if you signed in with Google.
 
