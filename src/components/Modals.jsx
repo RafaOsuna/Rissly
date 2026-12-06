@@ -840,6 +840,7 @@ export function SettingsModal({
   onOverviewChanged,
   theme,
   uiStyle,
+  onPreviewUiStyle,
   accentColor,
   viewMode,
   readerFont,
@@ -1123,7 +1124,10 @@ export function SettingsModal({
                           <button
                             key={st}
                             type="button"
-                            onClick={() => setLocalUiStyle(st)}
+                            onClick={() => {
+                              setLocalUiStyle(st);
+                              onPreviewUiStyle?.(st);
+                            }}
                             className={`text-left p-2.5 rounded-xl border transition cursor-pointer ${
                               localUiStyle === st
                                 ? 'border-orange-500 bg-orange-500/10 ring-1 ring-orange-500/30'

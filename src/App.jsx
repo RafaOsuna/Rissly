@@ -796,6 +796,7 @@ export default function App() {
           }}
           theme={theme}
           uiStyle={uiStyle}
+          onPreviewUiStyle={(st) => setUiStyle(st)}
           accentColor={accentColor}
           viewMode={viewMode}
           readerFont={readerFont}
