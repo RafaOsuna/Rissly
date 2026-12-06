@@ -64,6 +64,11 @@ export default function App() {
   const [showReadingPane, setShowReadingPane] = useState(
     () => localStorage.getItem('rissly_show_pane') !== 'false'
   );
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    const saved = Number(localStorage.getItem('rissly_sidebar_width'));
+    return saved >= 200 && saved <= 480 ? saved : 272;
+  });
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const [listWidth, setListWidth] = useState(() => {
     const saved = Number(localStorage.getItem('rissly_list_width'));
     return saved >= 260 && saved <= 900 ? saved : 440;
@@ -125,8 +130,43 @@ export default function App() {
   }, [showReadingPane]);
 
   useEffect(() => {
+    localStorage.setItem('rissly_sidebar_width', String(sidebarWidth));
+  }, [sidebarWidth]);
+
+  useEffect(() => {
     localStorage.setItem('rissly_list_width', String(listWidth));
   }, [listWidth]);
+
+  const startSidebarResize = useCallback(
+    (e) => {
+      e.preventDefault();
+      setIsResizingSidebar(true);
+      const startX = e.clientX;
+      const startWidth = sidebarWidth;
+
+      const onMouseMove = (moveEvent) => {
+        const next = Math.min(
+          480,
+          Math.max(200, startWidth + (moveEvent.clientX - startX))
+        );
+        setSidebarWidth(next);
+      };
+
+      const onMouseUp = () => {
+        setIsResizingSidebar(false);
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      };
+
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    },
+    [sidebarWidth]
+  );
 
   useEffect(() => {
     localStorage.setItem('rissly_unread_only', String(unreadOnly));
@@ -476,6 +516,7 @@ export default function App() {
     <div className="h-screen w-screen flex overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <Sidebar
         open={sidebarOpen}
+        width={sidebarWidth}
         onClose={() => setSidebarOpen(false)}
         overview={overview}
         hideEmpty={hideEmpty}
@@ -508,6 +549,27 @@ export default function App() {
         onOpenSettings={() => setActiveModal('settings')}
         onLogout={handleLogout}
       />
+
+      {sidebarOpen && (
+        <div
+          onMouseDown={startSidebarResize}
+          role="separator"
+          aria-orientation="vertical"
+          className={`hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center group transition-colors border-r border-slate-200/80 dark:border-slate-800 ${
+            isResizingSidebar
+              ? 'bg-orange-500/25'
+              : 'bg-slate-50 dark:bg-slate-900 hover:bg-orange-500/15'
+          }`}
+        >
+          <div
+            className={`w-0.5 h-8 rounded-full transition-colors ${
+              isResizingSidebar
+                ? 'bg-orange-500'
+                : 'bg-slate-300 dark:bg-slate-700 group-hover:bg-orange-500'
+            }`}
+          />
+        </div>
+      )}
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopBar

@@ -35,6 +35,7 @@ export const DEFAULT_SIDEBAR_ITEMS = [
 
 export default function Sidebar({
   open,
+  width = 272,
   onClose,
   overview,
   hideEmpty,
@@ -163,7 +164,8 @@ export default function Sidebar({
         />
       )}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-40 w-68 shrink-0 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-transform duration-200 ${
+        style={{ '--rissly-sidebar-w': `${width}px` }}
+        className={`fixed lg:static inset-y-0 left-0 z-40 w-72 lg:w-[var(--rissly-sidebar-w)] shrink-0 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-transform duration-200 ${
           open ? 'translate-x-0' : '-translate-x-full lg:hidden'
         }`}
       >
@@ -194,10 +196,11 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onOpenManageSubscriptions}
-            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-medium text-xs sm:text-sm shadow-sm shadow-orange-500/20 transition cursor-pointer truncate"
+            title={t('nav.manageSubscriptions')}
+            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-medium text-sm shadow-sm shadow-orange-500/20 transition cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4 shrink-0" />
-            <span className="truncate">{t('nav.manageSubscriptions')}</span>
+            <span>{t('nav.manageSubscriptionsShort')}</span>
           </button>
           <button
             type="button"

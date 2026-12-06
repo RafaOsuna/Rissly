@@ -7,11 +7,17 @@ import {
   ExternalLink,
   FileText,
   Share2,
+  Copy,
+  Mail,
+  MessageCircle,
+  Send,
+  Globe,
   Tag,
   X,
   Plus,
   Clock,
   BookOpen,
+  Check,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -49,7 +55,8 @@ export default function ArticleReader({
   onRemoveTag,
 }) {
   const { t, dateLocale } = useI18n();
-  const [copied, setCopied] = useState(false);
+  const [copiedType, setCopiedType] = useState('');
+  const [showShareMenu, setShowShareMenu] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [showTagMenu, setShowTagMenu] = useState(false);
 
@@ -71,12 +78,79 @@ export default function ArticleReader({
     );
   }
 
-  const handleCopy = () => {
+  const handleCopy = (type) => {
     if (!article.url) return;
-    navigator.clipboard?.writeText(article.url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const text =
+      type === 'full' ? `${article.title}\n${article.url}` : article.url;
+    navigator.clipboard?.writeText(text);
+    setCopiedType(type);
+    setTimeout(() => {
+      setCopiedType('');
+      setShowShareMenu(false);
+    }, 1200);
   };
+
+  const handleNativeShare = async () => {
+    if (!navigator.share || !article.url) return;
+    try {
+      await navigator.share({
+        title: article.title,
+        url: article.url,
+      });
+      setShowShareMenu(false);
+    } catch {
+      // user cancelled
+    }
+  };
+
+  const encodedUrl = encodeURIComponent(article.url || '');
+  const encodedTitle = encodeURIComponent(article.title || '');
+  const encodedBoth = encodeURIComponent(`${article.title || ''} ${article.url || ''}`.trim());
+
+  const shareTargets = [
+    {
+      id: 'email',
+      label: t('articles.shareEmail'),
+      icon: Mail,
+      href: `mailto:?subject=${encodedTitle}&body=${encodedUrl}`,
+    },
+    {
+      id: 'whatsapp',
+      label: 'WhatsApp',
+      icon: MessageCircle,
+      href: `https://wa.me/?text=${encodedBoth}`,
+    },
+    {
+      id: 'telegram',
+      label: 'Telegram',
+      icon: Send,
+      href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
+    },
+    {
+      id: 'x',
+      label: 'X / Twitter',
+      icon: Globe,
+      href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
+    },
+    {
+      id: 'linkedin',
+      label: 'LinkedIn',
+      icon: Globe,
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+    },
+    {
+      id: 'reddit',
+      label: 'Reddit',
+      icon: Globe,
+      href: `https://www.reddit.com/submit?url=${encodedUrl}&title=${encodedTitle}`,
+    },
+    {
+      id: 'bluesky',
+      label: 'Bluesky',
+      icon: Globe,
+      href: `https://bsky.app/intent/compose?text=${encodedBoth}`,
+    },
+  ];
 
   const handleAddTagSubmit = async (e) => {
     e.preventDefault();
@@ -203,20 +277,92 @@ export default function ArticleReader({
           )}
 
           {article.url && (
-            <>
+            <div className="relative flex items-center gap-1">
               <button
                 type="button"
-                onClick={handleCopy}
-                title={t('articles.copyLink')}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                onClick={() => setShowShareMenu((v) => !v)}
+                title={t('articles.shareTitle')}
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  showShareMenu
+                    ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
+                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
               >
                 <Share2 className="w-4 h-4" />
               </button>
-              {copied && (
-                <span className="text-[11px] text-emerald-600 font-medium">
-                  {t('articles.linkCopied')}
-                </span>
+
+              {showShareMenu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-20"
+                    onClick={() => setShowShareMenu(false)}
+                  />
+                  <div className="absolute right-0 top-10 z-30 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 space-y-0.5 text-slate-700 dark:text-slate-200">
+                    <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      {t('articles.shareTitle')}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('url')}
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Copy className="w-3.5 h-3.5 text-slate-400" />
+                        {t('articles.copyLink')}
+                      </span>
+                      {copiedType === 'url' && (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('full')}
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Copy className="w-3.5 h-3.5 text-slate-400" />
+                        {t('articles.copyTitleLink')}
+                      </span>
+                      {copiedType === 'full' && (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      )}
+                    </button>
+
+                    {typeof navigator !== 'undefined' && navigator.share && (
+                      <button
+                        type="button"
+                        onClick={handleNativeShare}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      >
+                        <Share2 className="w-3.5 h-3.5 text-orange-500" />
+                        {t('articles.shareNative')}
+                      </button>
+                    )}
+
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+                    {shareTargets.map((target) => {
+                      const Icon = target.icon;
+                      return (
+                        <a
+                          key={target.id}
+                          href={target.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setShowShareMenu(false)}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                          <Icon className="w-3.5 h-3.5 text-slate-400" />
+                          {target.label}
+                        </a>
+                      );
+                    })}
+                  </div>
+                </>
               )}
+
               <a
                 href={article.url}
                 target="_blank"
@@ -226,7 +372,7 @@ export default function ArticleReader({
               >
                 <ExternalLink className="w-4 h-4" />
               </a>
-            </>
+            </div>
           )}
 
           <button
