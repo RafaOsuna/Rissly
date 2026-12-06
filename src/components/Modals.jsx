@@ -841,6 +841,7 @@ export function SettingsModal({
   readerFont,
   readerSepia,
   hideEmpty,
+  showReadingPane,
   onSave,
   onClose,
 }) {
@@ -853,6 +854,7 @@ export function SettingsModal({
   const [localFont, setLocalFont] = useState(readerFont || 'sans');
   const [localSepia, setLocalSepia] = useState(Boolean(readerSepia));
   const [localHideEmpty, setLocalHideEmpty] = useState(Boolean(hideEmpty));
+  const [localShowPane, setLocalShowPane] = useState(showReadingPane !== false);
   const [localSidebarItems, setLocalSidebarItems] = useState(sidebarItems);
   const [refreshInterval, setRefreshInterval] = useState(
     settings.refresh_interval || '15'
@@ -893,6 +895,7 @@ export function SettingsModal({
         reader_font: localFont,
         reader_sepia: String(localSepia),
         hide_empty: String(localHideEmpty),
+        show_reading_pane: String(localShowPane),
         sidebar_items: JSON.stringify(localSidebarItems),
         refresh_interval: refreshInterval,
         mark_read_on_open: String(markReadOnOpen),
@@ -1140,6 +1143,16 @@ export function SettingsModal({
                         className="accent-orange-500"
                       />
                       {t('settings.hideEmptyLabel')}
+                    </label>
+
+                    <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={localShowPane}
+                        onChange={(e) => setLocalShowPane(e.target.checked)}
+                        className="accent-orange-500"
+                      />
+                      {t('settings.showReadingPaneLabel')}
                     </label>
                   </div>
 

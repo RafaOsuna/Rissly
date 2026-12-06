@@ -675,6 +675,7 @@ export default function App() {
           readerFont={readerFont}
           readerSepia={readerSepia}
           hideEmpty={hideEmpty}
+          showReadingPane={showReadingPane}
           onClose={() => setActiveModal(null)}
           onSave={async (next) => {
             setTheme(next.theme);
@@ -683,6 +684,7 @@ export default function App() {
             setReaderFont(next.reader_font);
             setReaderSepia(next.reader_sepia === 'true');
             setHideEmpty(next.hide_empty === 'true');
+            setShowReadingPane(next.show_reading_pane === 'true');
             if (next.sidebar_items) {
               try {
                 setSidebarItems(JSON.parse(next.sidebar_items));
