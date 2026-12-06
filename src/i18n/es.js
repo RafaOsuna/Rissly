@@ -14,6 +14,7 @@ export default {
     tags: 'Etiquetas',
     uncategorized: 'Sin carpeta',
     addFeed: 'Añadir feed',
+    manageSubscriptions: 'Administración de suscripciones',
     newFolder: 'Nueva carpeta',
     rules: 'Reglas de automatización',
     opml: 'Importar / Exportar OPML',
@@ -206,6 +207,13 @@ export default {
     minutesAgo: 'hace {n}m',
     hoursAgo: 'hace {n}h',
     daysAgo: 'hace {n}d',
+  },
+  subs: {
+    tabFeeds: 'Fuentes',
+    tabFolders: 'Carpetas',
+    tabImportExport: 'Importar / Exportar',
+    searchFeeds: 'Filtrar fuentes por nombre o URL...',
+    feedsCount: 'fuentes',
   },
   auth: {
     signIn: 'Iniciar sesión',

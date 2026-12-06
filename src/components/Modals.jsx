@@ -971,7 +971,6 @@ export function SettingsModal({
     { id: 'general', label: t('settings.tabGeneral'), icon: Sliders },
     { id: 'interface', label: t('settings.tabInterface'), icon: Palette },
     { id: 'reading', label: t('settings.tabReading'), icon: BookOpen },
-    { id: 'subscriptions', label: t('settings.tabSubscriptions'), icon: Rss },
     { id: 'rules', label: t('settings.tabRules'), icon: Zap },
     { id: 'users', label: t('settings.tabUsers'), icon: Users },
     { id: 'shortcuts', label: t('settings.tabShortcuts'), icon: Keyboard },
@@ -1279,14 +1278,6 @@ export function SettingsModal({
                 </div>
               </div>
             </form>
-          )}
-
-          {activeTab === 'subscriptions' && (
-            <SubscriptionsManager
-              folders={folders}
-              feeds={feeds}
-              onChanged={onOverviewChanged}
-            />
           )}
 
           {activeTab === 'rules' && (

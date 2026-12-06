@@ -17,6 +17,7 @@ import {
   Trash2,
   RefreshCw,
   AlertCircle,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
@@ -42,6 +43,7 @@ export default function Sidebar({
   selection,
   onSelect,
   onOpenAddFeed,
+  onOpenManageSubscriptions,
   onDeleteFolder,
   onDeleteFeed,
   onRefreshFeed,
@@ -187,15 +189,23 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* Primary Action */}
-        <div className="p-3 shrink-0">
+        {/* Primary Actions: Add Feed + Manage Subscriptions */}
+        <div className="p-3 shrink-0 flex items-center gap-1.5">
           <button
             type="button"
             onClick={onOpenAddFeed}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-medium text-sm shadow-sm shadow-orange-500/20 transition cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-medium text-sm shadow-sm shadow-orange-500/20 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             {t('nav.addFeed')}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenManageSubscriptions}
+            title={t('nav.manageSubscriptions')}
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
           </button>
         </div>
 

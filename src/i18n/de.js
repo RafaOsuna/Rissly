@@ -14,6 +14,7 @@ export default {
     tags: 'Schlagwörter',
     uncategorized: 'Ohne Ordner',
     addFeed: 'Feed hinzufügen',
+    manageSubscriptions: 'Abonnement-Verwaltung',
     newFolder: 'Neuer Ordner',
     rules: 'Automatisierungsregeln',
     opml: 'OPML Import / Export',
@@ -206,6 +207,13 @@ export default {
     minutesAgo: 'vor {n} Min.',
     hoursAgo: 'vor {n} Std.',
     daysAgo: 'vor {n} T.',
+  },
+  subs: {
+    tabFeeds: 'Feeds',
+    tabFolders: 'Ordner',
+    tabImportExport: 'Import / Export',
+    searchFeeds: 'Feeds nach Name oder URL filtern...',
+    feedsCount: 'Feeds',
   },
   auth: {
     signIn: 'Anmelden',

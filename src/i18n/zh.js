@@ -14,6 +14,7 @@ export default {
     tags: '标签',
     uncategorized: '未分类',
     addFeed: '添加订阅',
+    manageSubscriptions: '订阅管理',
     newFolder: '新建文件夹',
     rules: '自动化规则',
     opml: '导入 / 导出 OPML',
@@ -206,6 +207,13 @@ export default {
     minutesAgo: '{n}分钟前',
     hoursAgo: '{n}小时前',
     daysAgo: '{n}天前',
+  },
+  subs: {
+    tabFeeds: '订阅源',
+    tabFolders: '文件夹',
+    tabImportExport: '导入 / 导出',
+    searchFeeds: '按名称或链接筛选订阅源...',
+    feedsCount: '个订阅',
   },
   auth: {
     signIn: '登录',

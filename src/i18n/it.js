@@ -14,6 +14,7 @@ export default {
     tags: 'Etichette',
     uncategorized: 'Senza cartella',
     addFeed: 'Aggiungi feed',
+    manageSubscriptions: 'Gestione iscrizioni',
     newFolder: 'Nuova cartella',
     rules: 'Regole di automazione',
     opml: 'Importa / Esporta OPML',
@@ -206,6 +207,13 @@ export default {
     minutesAgo: '{n}m fa',
     hoursAgo: '{n}h fa',
     daysAgo: '{n}g fa',
+  },
+  subs: {
+    tabFeeds: 'Feed',
+    tabFolders: 'Cartelle',
+    tabImportExport: 'Importa / Esporta',
+    searchFeeds: 'Filtra feed per nome o URL...',
+    feedsCount: 'feed',
   },
   auth: {
     signIn: 'Accedi',

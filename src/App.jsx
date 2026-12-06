@@ -4,6 +4,7 @@ import TopBar from './components/TopBar.jsx';
 import ArticleList from './components/ArticleList.jsx';
 import ArticleReader from './components/ArticleReader.jsx';
 import AuthPage from './components/AuthPage.jsx';
+import SubscriptionManagerModal from './components/SubscriptionManagerModal.jsx';
 import { AddFeedModal, SettingsModal } from './components/Modals.jsx';
 import { api } from './api/client.js';
 import { useI18n } from './i18n/index.jsx';
@@ -481,6 +482,7 @@ export default function App() {
           if (window.innerWidth < 1024) setSidebarOpen(false);
         }}
         onOpenAddFeed={() => setActiveModal('addFeed')}
+        onOpenManageSubscriptions={() => setActiveModal('manageSubscriptions')}
         onDeleteFolder={async (id) => {
           await api.deleteFolder(id);
           if (selection.type === 'folder' && selection.id === id) {
@@ -663,6 +665,18 @@ export default function App() {
           folders={overview.folders}
           onClose={() => setActiveModal(null)}
           onSubscribed={() => {
+            loadOverview();
+            loadArticles();
+          }}
+        />
+      )}
+
+      {activeModal === 'manageSubscriptions' && (
+        <SubscriptionManagerModal
+          folders={overview.folders}
+          feeds={overview.feeds}
+          onClose={() => setActiveModal(null)}
+          onChanged={() => {
             loadOverview();
             loadArticles();
           }}

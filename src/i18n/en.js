@@ -14,6 +14,7 @@ export default {
     tags: 'Tags',
     uncategorized: 'Uncategorized',
     addFeed: 'Add Feed',
+    manageSubscriptions: 'Subscription Management',
     newFolder: 'New Folder',
     rules: 'Automation Rules',
     opml: 'Import / Export OPML',
@@ -206,6 +207,13 @@ export default {
     minutesAgo: '{n}m ago',
     hoursAgo: '{n}h ago',
     daysAgo: '{n}d ago',
+  },
+  subs: {
+    tabFeeds: 'Feeds',
+    tabFolders: 'Folders',
+    tabImportExport: 'Import / Export',
+    searchFeeds: 'Filter feeds by name or URL...',
+    feedsCount: 'feeds',
   },
   auth: {
     signIn: 'Sign In',
