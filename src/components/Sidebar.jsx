@@ -11,9 +11,9 @@ import {
   ChevronRight,
   ChevronDown,
   Plus,
-  FolderPlus,
   Tag,
   Settings,
+  LogOut,
   Trash2,
   RefreshCw,
   AlertCircle,
@@ -41,30 +41,20 @@ export default function Sidebar({
   selection,
   onSelect,
   onOpenAddFeed,
-  onCreateFolder,
   onDeleteFolder,
   onDeleteFeed,
   onRefreshFeed,
   onOpenSettings,
+  onLogout,
 }) {
   const { t } = useI18n();
   const [expandedFolders, setExpandedFolders] = useState({});
   const [tagsExpanded, setTagsExpanded] = useState(true);
-  const [addingFolder, setAddingFolder] = useState(false);
-  const [folderName, setFolderName] = useState('');
 
   const { folders = [], feeds = [], tags = [], counts = {} } = overview;
 
   const toggleFolder = (id) => {
     setExpandedFolders((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }));
-  };
-
-  const handleCreateFolder = async (e) => {
-    e.preventDefault();
-    if (!folderName.trim()) return;
-    await onCreateFolder(folderName.trim());
-    setFolderName('');
-    setAddingFolder(false);
   };
 
   const smartItems = [
@@ -265,34 +255,7 @@ export default function Sidebar({
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         {t('nav.subscriptions')}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setAddingFolder((v) => !v)}
-                        title={t('nav.newFolder')}
-                        className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                      >
-                        <FolderPlus className="w-3.5 h-3.5" />
-                      </button>
                     </div>
-
-                    {addingFolder && (
-                      <form onSubmit={handleCreateFolder} className="px-1.5 mb-2 flex gap-1">
-                        <input
-                          type="text"
-                          value={folderName}
-                          onChange={(e) => setFolderName(e.target.value)}
-                          placeholder={t('feeds.folderNamePlaceholder')}
-                          autoFocus
-                          className="flex-1 min-w-0 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                        <button
-                          type="submit"
-                          className="text-xs px-2.5 py-1.5 rounded-lg bg-orange-500 text-white font-medium hover:bg-orange-600 cursor-pointer"
-                        >
-                          {t('feeds.createFolder')}
-                        </button>
-                      </form>
-                    )}
 
                     <div className="space-y-1">
                       {folders.map((folder) => {
@@ -447,15 +410,26 @@ export default function Sidebar({
         </div>
 
         {/* Footer Tools */}
-        <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90">
+        <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90 flex items-center gap-1">
           <button
             type="button"
             onClick={onOpenSettings}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            className="flex-1 flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
           >
-            <Settings className="w-4 h-4" />
-            {t('nav.settings')}
+            <Settings className="w-4 h-4 shrink-0" />
+            <span>{t('nav.settings')}</span>
           </button>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              title={t('auth.signOut')}
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>{t('auth.signOut')}</span>
+            </button>
+          )}
         </div>
       </aside>
     </>

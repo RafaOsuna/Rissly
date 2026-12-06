@@ -473,10 +473,6 @@ export default function App() {
           if (window.innerWidth < 1024) setSidebarOpen(false);
         }}
         onOpenAddFeed={() => setActiveModal('addFeed')}
-        onCreateFolder={async (name) => {
-          await api.createFolder(name);
-          loadOverview();
-        }}
         onDeleteFolder={async (id) => {
           await api.deleteFolder(id);
           if (selection.type === 'folder' && selection.id === id) {
@@ -494,6 +490,7 @@ export default function App() {
         }}
         onRefreshFeed={handleRefreshFeed}
         onOpenSettings={() => setActiveModal('settings')}
+        onLogout={handleLogout}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
