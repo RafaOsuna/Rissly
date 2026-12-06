@@ -1,23 +1,49 @@
 # Rissly — Modern RSS & Atom Feed Reader
 
-**Rissly** is a fast, self-hosted RSS and Atom feed reader inspired by **Google Reader** and **Inoreader**, featuring a clean modern interface, full-text article extraction, automation rules, OPML import/export, keyboard shortcuts, and a built-in **English / Español** language switcher.
+**Rissly** is a fast, self-hosted RSS and Atom feed reader inspired by **Google Reader**, **Inoreader**, and **FreshRSS**, featuring a clean modern interface, full-text article extraction, automation rules, FreshRSS-style subscription management, mobile app sync, and multi-language support.
+
+---
+
+## Screenshots
+
+### Reader (Light & Dark Modes)
+| Light Mode | Dark Mode |
+| :---: | :---: |
+| ![Rissly Reader Light Mode](docs/screenshots/reader-light.png) | ![Rissly Reader Dark Mode](docs/screenshots/reader-dark.png) |
+
+### Subscription Management & Access Control
+| Subscription Management | Sign In / Register |
+| :---: | :---: |
+| ![Subscription Management](docs/screenshots/subscriptions.png) | ![Sign In and Register](docs/screenshots/login.png) |
 
 ---
 
 ## Features
 
 - **RSS & Atom Support + Auto-Discovery**: Paste any website URL and Rissly automatically detects its RSS/Atom feed.
+- **Access Control & User Management**:
+  - Local registration & sign-in (`scrypt` password hashing + HTTP-only sessions).
+  - **Google OAuth 2.0** sign-in (*Continue with Google*).
+  - First registered user automatically receives **Administrator** privileges (`admin`) with access to the registered users list in **Settings → Users**.
+  - Users can update their email, password, and dedicated **Mobile Sync App Password**.
 - **Google Reader & Inoreader Workflows**:
-  - Folders / Categories & Custom Tags
-  - Smart Views: *All Articles*, *Unread*, *Starred*, *Read Later*, *Recently Read*
-  - 4 View Modes: *List*, *Magazine*, *Cards*, *Expanded*
-  - **Full-Text Extraction** (Readability) to read full articles without leaving the app
-  - **Automation Rules** (automatically star, tag, mark as read, or save for later based on keywords/feeds)
-  - **OPML 2.0 Import & Export**
-  - Instant search, unread-only filter, and sort order
-  - Keyboard shortcuts (`j`/`k`, `m`, `s`, `b`, `o`/`v`, `r`, `/`, `?`)
-- **Bilingual UI (EN / ES)**: Instant language toggle between English and Spanish.
-- **Light, Dark & Sepia Themes**: Comfortable reading day or night.
+  - Smart Views: *All Articles* (shows unread count when *Unread only* is active), *Unread*, *Starred*, *Read Later*, *Recently Read*.
+  - Default **Unread only** filter on the main page (toggleable anytime).
+  - 4 View Modes: *List*, *Magazine*, *Cards*, *Expanded*.
+  - **Full-Text Extraction** (`@mozilla/readability`) to read full articles without leaving the app.
+  - **Automation Rules** (automatically star, tag, mark as read, or save for later based on keywords, author, or feed).
+  - **Customizable Share Menu**: Copy link, Copy title & link, System share, Email, WhatsApp, Telegram, X / Twitter, LinkedIn, Reddit, and Bluesky (individually toggleable in **Settings → General**).
+  - Instant search, sort order, and keyboard shortcuts (`j`/`k`, `m`, `s`, `b`, `o`/`v`, `r`, `/`, `?`).
+- **FreshRSS-Style Subscription Management**:
+  - Dedicated modal outside Settings with separate tabs for **Feeds** (search, status, rename, move folder, refresh, unsubscribe), **Folders** (create, rename, delete, feed counts), and **Import / Export** (OPML 2.0).
+- **Rich Customization & Resizable Layout**:
+  - **Resizable Columns**: Drag the vertical dividers on both the left sidebar and the right reading pane to adjust widths freely.
+  - **Top Bar Reading Pane Toggle**: Show or hide the right-hand reading pane with one click (or set the default in **Settings → Interface**).
+  - **Customizable Left Sidebar**: Show/hide and reorder sidebar sections (*All Articles*, *Unread*, *Starred*, *Read Later*, *Recently Read*, *Subscriptions*, *Tags*), plus collapsible *Tags* and option to hide empty folders/feeds.
+  - **Interface**: Light & Dark themes + **8 Accent Colors** (*Orange*, *Blue*, *Emerald*, *Violet*, *Rose*, *Teal*, *Indigo*, *Amber*).
+  - **Reading**: **5 Font Families** (*Modern Sans*, *Classic Serif*, *Humanist Sans*, *Editorial Book*, *Monospace*), **5 Reading Themes** (*Default*, *Warm Sepia*, *Soft Paper*, *High Contrast*, *Night Slate*), and **Font Size** (`14px`–`20px`).
+- **5 Interface Languages**: **English**, **Español**, **Deutsch**, **Italiano**, and **中文** (selectable in **Settings → General**).
+- **Mobile App Sync (FreshRSS / Google Reader API)**: Sync with **Agr Reader**, **Reeder**, **NetNewsWire**, **FeedMe**, and **ReadYou** via `/api/greader.php`.
 - **Zero-Config SQLite Persistence**: Uses Node.js built-in `node:sqlite` (no native C++ compiler required).
 
 ---
@@ -38,7 +64,7 @@ Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Wind
    docker compose up -d --build
    ```
 3. Open **http://localhost:3000** in your browser.
-   Your feeds, articles, and settings are persisted in `./data/rissly.db`.
+   Your feeds, articles, users, and settings are persisted in `./data/rissly.db`.
 
 **Using plain `docker` CLI**:
 ```bash
@@ -81,9 +107,8 @@ Requires **Node.js 22.5+** (or **Node.js 24 LTS** recommended).
 3. Open **http://localhost:3000** in your browser.
 
 #### Linux (Ubuntu / Debian / Fedora / Arch)
-1. Install Node.js 22+ / 24+ (e.g., via NodeSource, `nvm`, or your distro package manager):
+1. Install Node.js 22+ / 24+ (e.g., via `nvm` or your distro package manager):
    ```bash
-   # Example using nvm:
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
    nvm install 24
    ```
@@ -104,24 +129,25 @@ Rissly includes a **FreshRSS / Google Reader compatible API** (`/api/greader.php
 
 1. In your mobile app, choose **FreshRSS** (or **Google Reader**).
 2. Enter Server URL: `http://<your-server>:3000/api/greader.php`
-3. Enter your Rissly username and password (or set an App Password in **Settings → Users** if you signed in with Google).
+3. Enter your Rissly username (or email) and password — or set a dedicated **App Password** in **Settings → Users** if you signed in with Google.
 
 ---
 
-## Development Mode
+## Development & Tests
 
 Run both the Express backend (port `3000`) and Vite hot-reload frontend (port `5173`):
 ```bash
 npm run dev
 ```
 
-## Running Tests
-
+Run the backend & API test suite:
 ```bash
 npm test
 ```
 
 ## Environment Variables
+
+Rissly automatically loads a local `.env` file if present (see `.env.example`).
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
@@ -145,5 +171,5 @@ npm test
 | `o` or `v` | Open original article in new tab |
 | `r` | Refresh all feeds |
 | `/` | Focus search bar |
-| `?` | Show shortcuts help |
+| `?` | Open Shortcuts in Settings |
 | `Esc` | Close modal or reader |

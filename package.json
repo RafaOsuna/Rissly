@@ -1,6 +1,6 @@
 {
   "name": "rissly",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Rissly — A modern, self-hosted RSS & Atom feed reader inspired by Google Reader and Inoreader.",
   "type": "module",
   "scripts": {
