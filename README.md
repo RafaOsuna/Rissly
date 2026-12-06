@@ -16,15 +16,23 @@
 
 ## Screenshots
 
-### Reader (Light & Dark Modes)
-| Light Mode | Dark Mode |
+### Themes Showcase
+| Floating Bento &amp; Glass | Editorial Minimal |
 | :---: | :---: |
-| ![Rissly Reader Light Mode](docs/screenshots/reader-light.png) | ![Rissly Reader Dark Mode](docs/screenshots/reader-dark.png) |
+| ![Floating Bento & Glass](docs/screenshots/theme-bento.png) | ![Editorial Minimal](docs/screenshots/theme-editorial.png) |
 
-### Subscription Management & Access Control
-| Subscription Management | Sign In / Register |
+| Modern Magazine | Compact Pro / Swiss |
 | :---: | :---: |
-| ![Subscription Management](docs/screenshots/subscriptions.png) | ![Sign In and Register](docs/screenshots/login.png) |
+| ![Modern Magazine](docs/screenshots/theme-magazine.png) | ![Compact Pro / Swiss](docs/screenshots/theme-swiss.png) |
+
+### Dark Mode, Subscription Management &amp; Access Control
+| Dark Mode | Subscription Management |
+| :---: | :---: |
+| ![Rissly Reader Dark Mode](docs/screenshots/reader-dark.png) | ![Subscription Management](docs/screenshots/subscriptions.png) |
+
+| Sign In / Register |
+| :---: |
+| <img src="docs/screenshots/login.png" alt="Sign In and Register" width="520" /> |
 
 ---
 
