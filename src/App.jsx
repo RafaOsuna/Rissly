@@ -465,6 +465,7 @@ export default function App() {
         onClose={() => setSidebarOpen(false)}
         overview={overview}
         hideEmpty={hideEmpty}
+        unreadOnly={unreadOnly}
         sidebarItems={sidebarItems}
         selection={selection}
         onSelect={(sel) => {

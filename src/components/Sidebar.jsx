@@ -37,6 +37,7 @@ export default function Sidebar({
   onClose,
   overview,
   hideEmpty,
+  unreadOnly,
   sidebarItems = DEFAULT_SIDEBAR_ITEMS,
   selection,
   onSelect,
@@ -58,7 +59,12 @@ export default function Sidebar({
   };
 
   const smartItems = [
-    { id: 'all', label: t('nav.allArticles'), icon: Layers, count: counts.all },
+    {
+      id: 'all',
+      label: t('nav.allArticles'),
+      icon: Layers,
+      count: unreadOnly ? counts.unread : counts.all,
+    },
     { id: 'unread', label: t('nav.unread'), icon: Inbox, count: counts.unread, highlight: true },
     { id: 'starred', label: t('nav.starred'), icon: Star, count: counts.starred },
     { id: 'read_later', label: t('nav.readLater'), icon: Bookmark, count: counts.read_later },
