@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Sidebar, { DEFAULT_SIDEBAR_ITEMS } from './components/Sidebar.jsx';
 import TopBar from './components/TopBar.jsx';
 import ArticleList from './components/ArticleList.jsx';
-import ArticleReader from './components/ArticleReader.jsx';
+import ArticleReader, { DEFAULT_SHARE_OPTIONS } from './components/ArticleReader.jsx';
 import AuthPage from './components/AuthPage.jsx';
 import SubscriptionManagerModal from './components/SubscriptionManagerModal.jsx';
 import { AddFeedModal, SettingsModal } from './components/Modals.jsx';
@@ -60,6 +60,15 @@ export default function App() {
       // ignore
     }
     return DEFAULT_SIDEBAR_ITEMS;
+  });
+  const [shareOptions, setShareOptions] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('rissly_share_options') || 'null');
+      if (Array.isArray(saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return DEFAULT_SHARE_OPTIONS;
   });
   const [showReadingPane, setShowReadingPane] = useState(
     () => localStorage.getItem('rissly_show_pane') !== 'false'
@@ -124,6 +133,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('rissly_sidebar_items', JSON.stringify(sidebarItems));
   }, [sidebarItems]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_share_options', JSON.stringify(shareOptions));
+  }, [shareOptions]);
 
   useEffect(() => {
     localStorage.setItem('rissly_show_pane', String(showReadingPane));
@@ -669,6 +682,7 @@ export default function App() {
                 fontStyle={readerFont}
                 readerTheme={readerTheme}
                 fontSize={readerFontSize}
+                shareOptions={shareOptions}
                 onCycleFontStyle={() => {
                   const keys = ['sans', 'serif', 'humanist', 'editorial', 'mono'];
                   setReaderFont(keys[(keys.indexOf(readerFont) + 1) % keys.length]);
@@ -703,6 +717,7 @@ export default function App() {
                     fontStyle={readerFont}
                     readerTheme={readerTheme}
                     fontSize={readerFontSize}
+                    shareOptions={shareOptions}
                     onCycleFontStyle={() => {
                       const keys = ['sans', 'serif', 'humanist', 'editorial', 'mono'];
                       setReaderFont(keys[(keys.indexOf(readerFont) + 1) % keys.length]);
@@ -759,6 +774,7 @@ export default function App() {
           feeds={overview.feeds}
           tags={overview.tags}
           sidebarItems={sidebarItems}
+          shareOptions={shareOptions}
           currentUser={authState.user}
           onLogout={handleLogout}
           onProfileUpdated={(user) =>
@@ -789,6 +805,13 @@ export default function App() {
             if (next.sidebar_items) {
               try {
                 setSidebarItems(JSON.parse(next.sidebar_items));
+              } catch {
+                // ignore
+              }
+            }
+            if (next.share_options) {
+              try {
+                setShareOptions(JSON.parse(next.share_options));
               } catch {
                 // ignore
               }

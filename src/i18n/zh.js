@@ -159,6 +159,7 @@ export default {
     hideEmptyLabel: '隐藏没有未读文章的文件夹和订阅源',
     showReadingPaneLabel: '显示右侧栏（文章内容）',
     markReadOnOpenLabel: '打开文章时自动标为已读',
+    shareOptionsLabel: '分享菜单选项',
     tabInterface: '界面',
     tabReading: '阅读',
     readerThemeLabel: '文章阅读主题',

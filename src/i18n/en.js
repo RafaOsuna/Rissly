@@ -159,6 +159,7 @@ export default {
     hideEmptyLabel: 'Hide folders and feeds with no unread articles',
     showReadingPaneLabel: 'Show right column (article content)',
     markReadOnOpenLabel: 'Automatically mark article as read when opened',
+    shareOptionsLabel: 'Share Menu Options',
     tabInterface: 'Interface',
     tabReading: 'Reading',
     readerThemeLabel: 'Article Reading Theme',

@@ -27,7 +27,7 @@ import {
 import { useI18n, SUPPORTED_LANGUAGES } from '../i18n/index.jsx';
 import { api } from '../api/client.js';
 import { DEFAULT_SIDEBAR_ITEMS } from './Sidebar.jsx';
-import { READER_FONTS } from './ArticleReader.jsx';
+import { READER_FONTS, DEFAULT_SHARE_OPTIONS } from './ArticleReader.jsx';
 
 const ACCENT_COLORS = [
   { id: 'orange', hex: '#f97316' },
@@ -833,6 +833,7 @@ export function SettingsModal({
   feeds = [],
   tags = [],
   sidebarItems = DEFAULT_SIDEBAR_ITEMS,
+  shareOptions = DEFAULT_SHARE_OPTIONS,
   currentUser,
   onLogout,
   onProfileUpdated,
@@ -860,6 +861,7 @@ export function SettingsModal({
   const [localHideEmpty, setLocalHideEmpty] = useState(Boolean(hideEmpty));
   const [localShowPane, setLocalShowPane] = useState(showReadingPane !== false);
   const [localSidebarItems, setLocalSidebarItems] = useState(sidebarItems);
+  const [localShareOptions, setLocalShareOptions] = useState(shareOptions);
   const [refreshInterval, setRefreshInterval] = useState(
     settings.refresh_interval || '15'
   );
@@ -902,6 +904,7 @@ export function SettingsModal({
         hide_empty: String(localHideEmpty),
         show_reading_pane: String(localShowPane),
         sidebar_items: JSON.stringify(localSidebarItems),
+        share_options: JSON.stringify(localShareOptions),
         refresh_interval: refreshInterval,
         mark_read_on_open: String(markReadOnOpen),
       });
@@ -928,6 +931,25 @@ export function SettingsModal({
         item.id === id ? { ...item, visible: !item.visible } : item
       )
     );
+  };
+
+  const toggleShareOption = (id) => {
+    setLocalShareOptions((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const shareOptionLabels = {
+    copy_url: t('articles.copyLink'),
+    copy_full: t('articles.copyTitleLink'),
+    native: t('articles.shareNative'),
+    email: t('articles.shareEmail'),
+    whatsapp: 'WhatsApp',
+    telegram: 'Telegram',
+    x: 'X / Twitter',
+    linkedin: 'LinkedIn',
+    reddit: 'Reddit',
+    bluesky: 'Bluesky',
   };
 
   const sidebarLabels = {
@@ -1056,6 +1078,30 @@ export function SettingsModal({
                     />
                     {t('settings.markReadOnOpenLabel')}
                   </label>
+
+                  <div className="pt-2 space-y-2">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      {t('settings.shareOptionsLabel')}
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                      {DEFAULT_SHARE_OPTIONS.map((optId) => (
+                        <label
+                          key={optId}
+                          className="flex items-center gap-2 text-xs cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={localShareOptions.includes(optId)}
+                            onChange={() => toggleShareOption(optId)}
+                            className="accent-orange-500"
+                          />
+                          <span className="truncate">
+                            {shareOptionLabels[optId] || optId}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                 </>
               )}
 

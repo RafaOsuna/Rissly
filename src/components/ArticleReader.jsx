@@ -37,12 +37,26 @@ export const READER_THEMES = {
   night: 'bg-slate-950 text-slate-200',
 };
 
+export const DEFAULT_SHARE_OPTIONS = [
+  'copy_url',
+  'copy_full',
+  'native',
+  'email',
+  'whatsapp',
+  'telegram',
+  'x',
+  'linkedin',
+  'reddit',
+  'bluesky',
+];
+
 export default function ArticleReader({
   article,
   allTags,
   fontStyle = 'sans',
   readerTheme = 'default',
   fontSize = 16,
+  shareOptions = DEFAULT_SHARE_OPTIONS,
   onCycleFontStyle,
   onCycleReaderTheme,
   onClose,
@@ -302,63 +316,71 @@ export default function ArticleReader({
                       {t('articles.shareTitle')}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('url')}
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Copy className="w-3.5 h-3.5 text-slate-400" />
-                        {t('articles.copyLink')}
-                      </span>
-                      {copiedType === 'url' && (
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('full')}
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Copy className="w-3.5 h-3.5 text-slate-400" />
-                        {t('articles.copyTitleLink')}
-                      </span>
-                      {copiedType === 'full' && (
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      )}
-                    </button>
-
-                    {typeof navigator !== 'undefined' && navigator.share && (
+                    {shareOptions.includes('copy_url') && (
                       <button
                         type="button"
-                        onClick={handleNativeShare}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        onClick={() => handleCopy('url')}
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                       >
-                        <Share2 className="w-3.5 h-3.5 text-orange-500" />
-                        {t('articles.shareNative')}
+                        <span className="flex items-center gap-2">
+                          <Copy className="w-3.5 h-3.5 text-slate-400" />
+                          {t('articles.copyLink')}
+                        </span>
+                        {copiedType === 'url' && (
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        )}
                       </button>
                     )}
 
+                    {shareOptions.includes('copy_full') && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('full')}
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Copy className="w-3.5 h-3.5 text-slate-400" />
+                          {t('articles.copyTitleLink')}
+                        </span>
+                        {copiedType === 'full' && (
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        )}
+                      </button>
+                    )}
+
+                    {shareOptions.includes('native') &&
+                      typeof navigator !== 'undefined' &&
+                      navigator.share && (
+                        <button
+                          type="button"
+                          onClick={handleNativeShare}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-orange-500" />
+                          {t('articles.shareNative')}
+                        </button>
+                      )}
+
                     <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
-                    {shareTargets.map((target) => {
-                      const Icon = target.icon;
-                      return (
-                        <a
-                          key={target.id}
-                          href={target.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => setShowShareMenu(false)}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                          <Icon className="w-3.5 h-3.5 text-slate-400" />
-                          {target.label}
-                        </a>
-                      );
-                    })}
+                    {shareTargets
+                      .filter((target) => shareOptions.includes(target.id))
+                      .map((target) => {
+                        const Icon = target.icon;
+                        return (
+                          <a
+                            key={target.id}
+                            href={target.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setShowShareMenu(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            <Icon className="w-3.5 h-3.5 text-slate-400" />
+                            {target.label}
+                          </a>
+                        );
+                      })}
                   </div>
                 </>
               )}

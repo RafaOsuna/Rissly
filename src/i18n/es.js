@@ -159,6 +159,7 @@ export default {
     hideEmptyLabel: 'Ocultar carpetas y fuentes sin artículos pendientes',
     showReadingPaneLabel: 'Mostrar columna derecha (contenido del artículo)',
     markReadOnOpenLabel: 'Marcar artículo como leído automáticamente al abrirlo',
+    shareOptionsLabel: 'Opciones al compartir',
     tabInterface: 'Interfaz',
     tabReading: 'Lectura',
     readerThemeLabel: 'Tema de lectura del artículo',
