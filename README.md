@@ -68,7 +68,35 @@
 
 ## Installation & Running
 
-### Option 1: Docker (Recommended for Windows, macOS & Linux)
+### Option 1: Prebuilt Docker Image (Arcane / Portainer / VPS)
+
+Multi-architecture images (`linux/amd64` and `linux/arm64`) are published automatically to GitHub Container Registry (`ghcr.io/rafaosuna/rissly:latest`).
+
+Paste this `docker-compose.yml` directly into **Arcane** (or run `docker compose up -d`):
+```yaml
+services:
+  rissly:
+    image: ghcr.io/rafaosuna/rissly:latest
+    container_name: rissly
+    ports:
+      - "3000:3000"
+    volumes:
+      - rissly_data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - RISSLY_DB_PATH=/app/data/rissly.db
+      # Optional: Google OAuth 2.0
+      # - GOOGLE_CLIENT_ID=your_client_id
+      # - GOOGLE_CLIENT_SECRET=your_client_secret
+      # - GOOGLE_REDIRECT_URI=https://your-domain.com/api/auth/google/callback
+    restart: unless-stopped
+
+volumes:
+  rissly_data:
+```
+
+### Option 2: Build with Docker Locally
 
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/macOS) or Docker Engine + Compose (Linux).
 
@@ -92,7 +120,7 @@ docker run -d -p 3000:3000 -v rissly_data:/app/data --name rissly rissly
 
 ---
 
-### Option 2: Native Installation (Windows, macOS & Linux)
+### Option 3: Native Installation (Windows, macOS & Linux)
 
 Requires **Node.js 22.5+** (or **Node.js 24 LTS** recommended).
 
