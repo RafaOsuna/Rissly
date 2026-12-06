@@ -146,7 +146,7 @@ export default {
   settings: {
     title: 'Ajustes',
     languageLabel: 'Idioma de la interfaz',
-    uiStyleLabel: 'Estilo de interfaz',
+    uiStyleLabel: 'Temas',
     style_bento: 'Bento Flotante & Cristal',
     styleDesc_bento: 'Paneles flotantes redondeados con efecto cristal.',
     style_editorial: 'Editorial Minimalista',

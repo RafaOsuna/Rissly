@@ -146,7 +146,7 @@ export default {
   settings: {
     title: '设置',
     languageLabel: '界面语言',
-    uiStyleLabel: '界面风格',
+    uiStyleLabel: '主题风格',
     style_bento: '悬浮 Bento 玻璃态',
     styleDesc_bento: '圆角悬浮面板与柔和毛玻璃效果。',
     style_editorial: '极简编辑风',

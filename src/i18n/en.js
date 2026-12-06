@@ -146,7 +146,7 @@ export default {
   settings: {
     title: 'Settings',
     languageLabel: 'Interface Language',
-    uiStyleLabel: 'Interface Style',
+    uiStyleLabel: 'Themes',
     style_bento: 'Floating Bento & Glass',
     styleDesc_bento: 'Rounded floating panels with subtle glassmorphism.',
     style_editorial: 'Editorial Minimal',

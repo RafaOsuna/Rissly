@@ -146,7 +146,7 @@ export default {
   settings: {
     title: 'Einstellungen',
     languageLabel: 'Sprache der Oberfläche',
-    uiStyleLabel: 'Oberflächen-Stil',
+    uiStyleLabel: 'Themen',
     style_bento: 'Floating Bento & Glass',
     styleDesc_bento: 'Abgerundete schwebende Panels mit Glaseffekt.',
     style_editorial: 'Editorial Minimal',

@@ -146,7 +146,7 @@ export default {
   settings: {
     title: 'Impostazioni',
     languageLabel: 'Lingua dell’interfaccia',
-    uiStyleLabel: 'Stile interfaccia',
+    uiStyleLabel: 'Temi',
     style_bento: 'Bento Fluttuante & Vetro',
     styleDesc_bento: 'Pannelli arrotondati sospesi con effetto vetro.',
     style_editorial: 'Editoriale Minimale',
