@@ -57,10 +57,14 @@ function ModalShell({ title, icon: Icon, onClose, maxWidth = 'max-w-lg', childre
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+            aria-label="Close"
+            className="p-2 -mr-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 overflow-y-auto flex-1">{children}</div>
@@ -880,20 +884,24 @@ export function SettingsModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLang(localLang);
-    await onSave({
-      language: localLang,
-      theme: localTheme,
-      accent_color: localAccent,
-      view_mode: localView,
-      reader_font: localFont,
-      reader_sepia: String(localSepia),
-      hide_empty: String(localHideEmpty),
-      sidebar_items: JSON.stringify(localSidebarItems),
-      refresh_interval: refreshInterval,
-      mark_read_on_open: String(markReadOnOpen),
-    });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    try {
+      await onSave({
+        language: localLang,
+        theme: localTheme,
+        accent_color: localAccent,
+        view_mode: localView,
+        reader_font: localFont,
+        reader_sepia: String(localSepia),
+        hide_empty: String(localHideEmpty),
+        sidebar_items: JSON.stringify(localSidebarItems),
+        refresh_interval: refreshInterval,
+        mark_read_on_open: String(markReadOnOpen),
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      console.error('Save settings error:', err);
+    }
   };
 
   const moveSidebarItem = (index, delta) => {
@@ -1188,12 +1196,21 @@ export function SettingsModal({
                 ) : (
                   <span />
                 )}
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium cursor-pointer"
-                >
-                  {t('settings.save')}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    {t('feeds.cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium cursor-pointer"
+                  >
+                    {t('settings.save')}
+                  </button>
+                </div>
               </div>
             </form>
           )}
