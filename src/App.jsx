@@ -69,7 +69,9 @@ export default function App() {
     return saved >= 260 && saved <= 900 ? saved : 440;
   });
   const [isResizing, setIsResizing] = useState(false);
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [unreadOnly, setUnreadOnly] = useState(
+    () => localStorage.getItem('rissly_unread_only') !== 'false'
+  );
   const [sort, setSort] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -125,6 +127,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('rissly_list_width', String(listWidth));
   }, [listWidth]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_unread_only', String(unreadOnly));
+  }, [unreadOnly]);
 
   const startResize = useCallback((e) => {
     e.preventDefault();
