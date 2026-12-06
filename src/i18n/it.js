@@ -152,6 +152,8 @@ export default {
     tabUsers: 'Utenti',
     noFolders: 'Nessuna cartella.',
     rename: 'Rinomina',
+    importExportTitle: 'Importa / Esporta',
+    sidebarSectionsLabel: 'Barra laterale sinistra (Visibilità e Ordine)',
     roleAdmin: 'Admin',
     roleUser: 'Utente',
     noEmail: 'Nessuna email',

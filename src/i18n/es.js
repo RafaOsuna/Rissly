@@ -152,6 +152,8 @@ export default {
     tabUsers: 'Usuarios',
     noFolders: 'Aún no hay carpetas.',
     rename: 'Renombrar',
+    importExportTitle: 'Importar/Exportar',
+    sidebarSectionsLabel: 'Apartados de la barra izquierda (Visibilidad y Orden)',
     roleAdmin: 'Administrador',
     roleUser: 'Usuario',
     noEmail: 'Sin correo',

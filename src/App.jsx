@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import Sidebar from './components/Sidebar.jsx';
+import Sidebar, { DEFAULT_SIDEBAR_ITEMS } from './components/Sidebar.jsx';
 import TopBar from './components/TopBar.jsx';
 import ArticleList from './components/ArticleList.jsx';
 import ArticleReader from './components/ArticleReader.jsx';
@@ -48,6 +48,15 @@ export default function App() {
   const [hideEmpty, setHideEmpty] = useState(
     () => localStorage.getItem('rissly_hide_empty') === 'true'
   );
+  const [sidebarItems, setSidebarItems] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('rissly_sidebar_items') || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {
+      // ignore
+    }
+    return DEFAULT_SIDEBAR_ITEMS;
+  });
   const [showReadingPane, setShowReadingPane] = useState(
     () => localStorage.getItem('rissly_show_pane') !== 'false'
   );
@@ -96,6 +105,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('rissly_hide_empty', String(hideEmpty));
   }, [hideEmpty]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_sidebar_items', JSON.stringify(sidebarItems));
+  }, [sidebarItems]);
 
   useEffect(() => {
     localStorage.setItem('rissly_show_pane', String(showReadingPane));
@@ -452,6 +465,7 @@ export default function App() {
         onClose={() => setSidebarOpen(false)}
         overview={overview}
         hideEmpty={hideEmpty}
+        sidebarItems={sidebarItems}
         selection={selection}
         onSelect={(sel) => {
           setSelection(sel);
@@ -647,6 +661,7 @@ export default function App() {
           folders={overview.folders}
           feeds={overview.feeds}
           tags={overview.tags}
+          sidebarItems={sidebarItems}
           currentUser={authState.user}
           onLogout={handleLogout}
           onProfileUpdated={(user) =>
@@ -670,6 +685,13 @@ export default function App() {
             setReaderFont(next.reader_font);
             setReaderSepia(next.reader_sepia === 'true');
             setHideEmpty(next.hide_empty === 'true');
+            if (next.sidebar_items) {
+              try {
+                setSidebarItems(JSON.parse(next.sidebar_items));
+              } catch {
+                // ignore
+              }
+            }
             await api.updateSettings(next);
             loadOverview();
           }}

@@ -152,6 +152,8 @@ export default {
     tabUsers: 'Benutzer',
     noFolders: 'Noch keine Ordner.',
     rename: 'Umbenennen',
+    importExportTitle: 'Importieren / Exportieren',
+    sidebarSectionsLabel: 'Linke Seitenleiste (Sichtbarkeit & Reihenfolge)',
     roleAdmin: 'Admin',
     roleUser: 'Benutzer',
     noEmail: 'Keine E-Mail',

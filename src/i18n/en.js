@@ -152,6 +152,8 @@ export default {
     tabUsers: 'Users',
     noFolders: 'No folders yet.',
     rename: 'Rename',
+    importExportTitle: 'Import / Export',
+    sidebarSectionsLabel: 'Left Sidebar Sections (Visibility & Order)',
     roleAdmin: 'Admin',
     roleUser: 'User',
     noEmail: 'No email',

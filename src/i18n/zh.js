@@ -152,6 +152,8 @@ export default {
     tabUsers: '用户',
     noFolders: '暂无文件夹。',
     rename: '重命名',
+    importExportTitle: '导入 / 导出',
+    sidebarSectionsLabel: '左侧边栏栏目（显示与排序）',
     roleAdmin: '管理员',
     roleUser: '用户',
     noEmail: '无邮箱',

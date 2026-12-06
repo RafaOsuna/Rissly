@@ -20,9 +20,12 @@ import {
   Check,
   Plus,
   RefreshCw,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { useI18n, SUPPORTED_LANGUAGES } from '../i18n/index.jsx';
 import { api } from '../api/client.js';
+import { DEFAULT_SIDEBAR_ITEMS } from './Sidebar.jsx';
 
 const ACCENT_COLORS = [
   { id: 'orange', hex: '#f97316' },
@@ -470,6 +473,15 @@ function SubscriptionsManager({ folders, feeds, onChanged }) {
           ))}
         </div>
       </div>
+
+      {/* Import / Export (OPML) */}
+      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <Upload className="w-3.5 h-3.5 text-indigo-500" />
+          {t('settings.importExportTitle')}
+        </h3>
+        <OpmlSection onImported={onChanged} />
+      </div>
     </div>
   );
 }
@@ -814,6 +826,7 @@ export function SettingsModal({
   folders = [],
   feeds = [],
   tags = [],
+  sidebarItems = DEFAULT_SIDEBAR_ITEMS,
   currentUser,
   onLogout,
   onProfileUpdated,
@@ -836,6 +849,7 @@ export function SettingsModal({
   const [localFont, setLocalFont] = useState(readerFont || 'sans');
   const [localSepia, setLocalSepia] = useState(Boolean(readerSepia));
   const [localHideEmpty, setLocalHideEmpty] = useState(Boolean(hideEmpty));
+  const [localSidebarItems, setLocalSidebarItems] = useState(sidebarItems);
   const [refreshInterval, setRefreshInterval] = useState(
     settings.refresh_interval || '15'
   );
@@ -874,11 +888,40 @@ export function SettingsModal({
       reader_font: localFont,
       reader_sepia: String(localSepia),
       hide_empty: String(localHideEmpty),
+      sidebar_items: JSON.stringify(localSidebarItems),
       refresh_interval: refreshInterval,
       mark_read_on_open: String(markReadOnOpen),
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const moveSidebarItem = (index, delta) => {
+    setLocalSidebarItems((prev) => {
+      const next = [...prev];
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const toggleSidebarItem = (id) => {
+    setLocalSidebarItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, visible: !item.visible } : item
+      )
+    );
+  };
+
+  const sidebarLabels = {
+    all: t('nav.allArticles'),
+    unread: t('nav.unread'),
+    starred: t('nav.starred'),
+    read_later: t('nav.readLater'),
+    recent: t('nav.recentlyRead'),
+    subscriptions: t('nav.subscriptions'),
+    tags: t('nav.tags'),
   };
 
   const handleProfileSubmit = async (e) => {
@@ -907,15 +950,14 @@ export function SettingsModal({
     }
   };
 
-  // Ordered sections with General first
+  // Ordered sections: General first, Shortcuts at the end
   const tabs = [
     { id: 'general', label: t('settings.tabGeneral'), icon: Sliders },
     { id: 'display', label: t('settings.tabDisplay'), icon: Palette },
     { id: 'subscriptions', label: t('settings.tabSubscriptions'), icon: Rss },
     { id: 'rules', label: t('settings.tabRules'), icon: Zap },
-    { id: 'opml', label: t('settings.tabOpml'), icon: Upload },
-    { id: 'shortcuts', label: t('settings.tabShortcuts'), icon: Keyboard },
     { id: 'users', label: t('settings.tabUsers'), icon: Users },
+    { id: 'shortcuts', label: t('settings.tabShortcuts'), icon: Keyboard },
   ];
 
   return (
@@ -1092,6 +1134,49 @@ export function SettingsModal({
                       {t('settings.hideEmptyLabel')}
                     </label>
                   </div>
+
+                  {/* Left Sidebar Visibility & Ordering */}
+                  <div className="pt-2 space-y-2">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      {t('settings.sidebarSectionsLabel')}
+                    </label>
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
+                      {localSidebarItems.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between px-3 py-2 text-sm"
+                        >
+                          <label className="flex items-center gap-2.5 cursor-pointer flex-1">
+                            <input
+                              type="checkbox"
+                              checked={item.visible}
+                              onChange={() => toggleSidebarItem(item.id)}
+                              className="accent-orange-500"
+                            />
+                            <span>{sidebarLabels[item.id] || item.id}</span>
+                          </label>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => moveSidebarItem(idx, -1)}
+                              className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === localSidebarItems.length - 1}
+                              onClick={() => moveSidebarItem(idx, 1)}
+                              className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </>
               )}
 
@@ -1128,8 +1213,6 @@ export function SettingsModal({
               onRulesChanged={onOverviewChanged}
             />
           )}
-
-          {activeTab === 'opml' && <OpmlSection onImported={onOverviewChanged} />}
 
           {activeTab === 'shortcuts' && <ShortcutsSection />}
 
