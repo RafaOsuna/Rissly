@@ -26,6 +26,7 @@ export default {
     searchPlaceholder: '搜索文章、订阅源、作者... (/)',
     refreshAll: '刷新全部订阅',
     refreshing: '正在刷新...',
+    refreshProgress: '正在更新 {done}/{total}（剩余 {left}）',
     markAllRead: '全部标为已读',
     unreadOnly: '仅未读',
     showAll: '显示全部',

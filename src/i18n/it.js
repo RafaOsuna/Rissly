@@ -26,6 +26,7 @@ export default {
     searchPlaceholder: 'Cerca articoli, feed, autori... (/)',
     refreshAll: 'Aggiorna tutti i feed',
     refreshing: 'Aggiornamento...',
+    refreshProgress: 'Aggiornamento {done}/{total} (mancano {left})',
     markAllRead: 'Segna tutto come letto',
     unreadOnly: 'Solo non letti',
     showAll: 'Mostra tutto',

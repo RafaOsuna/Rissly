@@ -96,6 +96,7 @@ export default function App() {
   const [loadingArticles, setLoadingArticles] = useState(true);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshProgress, setRefreshProgress] = useState(null);
   const [fetchingFull, setFetchingFull] = useState(false);
 
   const [activeModal, setActiveModal] = useState(null);
@@ -303,14 +304,36 @@ export default function App() {
 
   const handleRefreshAll = useCallback(async () => {
     if (refreshing) return;
+    const feedsList = overview.feeds || [];
+    if (feedsList.length === 0) return;
+
     setRefreshing(true);
+    setRefreshProgress({ completed: 0, total: feedsList.length });
+    let completed = 0;
+
     try {
-      await api.refreshAllFeeds();
+      const batchSize = 3;
+      for (let i = 0; i < feedsList.length; i += batchSize) {
+        const batch = feedsList.slice(i, i + batchSize);
+        await Promise.all(
+          batch.map(async (feed) => {
+            try {
+              await api.refreshFeed(feed.id);
+            } catch {
+              // ignore individual feed errors
+            } finally {
+              completed++;
+              setRefreshProgress({ completed, total: feedsList.length });
+            }
+          })
+        );
+      }
       await Promise.all([loadOverview(), loadArticles()]);
     } finally {
       setRefreshing(false);
+      setRefreshProgress(null);
     }
-  }, [refreshing, loadOverview, loadArticles]);
+  }, [refreshing, overview.feeds, loadOverview, loadArticles]);
 
   const handleRefreshFeed = async (feedId) => {
     await api.refreshFeed(feedId);
@@ -609,6 +632,7 @@ export default function App() {
             setSort((s) => (s === 'newest' ? 'oldest' : 'newest'))
           }
           refreshing={refreshing}
+          refreshProgress={refreshProgress}
           onRefreshAll={handleRefreshAll}
           onMarkAllRead={handleMarkAllRead}
           showReadingPane={showReadingPane}

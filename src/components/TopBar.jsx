@@ -31,6 +31,7 @@ export default function TopBar({
   sort,
   onToggleSort,
   refreshing,
+  refreshProgress,
   onRefreshAll,
   onMarkAllRead,
   showReadingPane,
@@ -148,15 +149,39 @@ export default function TopBar({
           <CheckCheck className="w-4 h-4" />
         </button>
 
-        {/* Refresh */}
+        {/* Refresh with live progress */}
         <button
           type="button"
           onClick={onRefreshAll}
           disabled={refreshing}
-          title={refreshing ? t('topbar.refreshing') : t('topbar.refreshAll')}
-          className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+          title={
+            refreshing && refreshProgress
+              ? t('topbar.refreshProgress', {
+                  done: refreshProgress.completed,
+                  total: refreshProgress.total,
+                  left: refreshProgress.total - refreshProgress.completed,
+                })
+              : refreshing
+                ? t('topbar.refreshing')
+                : t('topbar.refreshAll')
+          }
+          className={`flex items-center gap-1.5 p-2 rounded-lg transition cursor-pointer disabled:opacity-80 ${
+            refreshing
+              ? 'bg-orange-500/12 text-orange-600 dark:text-orange-400 px-2.5'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
         >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-orange-500' : ''}`} />
+          <RefreshCw
+            className={`w-4 h-4 shrink-0 ${refreshing ? 'animate-spin text-orange-500' : ''}`}
+          />
+          {refreshing && refreshProgress && (
+            <span className="text-xs font-medium tabular-nums whitespace-nowrap">
+              {refreshProgress.completed}/{refreshProgress.total}
+              <span className="hidden md:inline text-[11px] opacity-80 ml-1">
+                (-{refreshProgress.total - refreshProgress.completed})
+              </span>
+            </span>
+          )}
         </button>
 
         {/* Toggle right-hand reading pane */}
