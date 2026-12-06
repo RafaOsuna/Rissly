@@ -15,13 +15,30 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
+export const READER_FONTS = {
+  sans: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  serif: "Georgia, 'Times New Roman', Times, serif",
+  humanist: "'Segoe UI', Verdana, 'Trebuchet MS', sans-serif",
+  editorial: "'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif",
+  mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+};
+
+export const READER_THEMES = {
+  default: 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100',
+  sepia: 'bg-[#f8f1e3] text-[#3b2f20]',
+  paper: 'bg-[#fcfbf7] text-slate-800',
+  contrast: 'bg-white text-black',
+  night: 'bg-slate-950 text-slate-200',
+};
+
 export default function ArticleReader({
   article,
   allTags,
   fontStyle = 'sans',
-  sepia = false,
-  onToggleFontStyle,
-  onToggleSepia,
+  readerTheme = 'default',
+  fontSize = 16,
+  onCycleFontStyle,
+  onCycleReaderTheme,
   onClose,
   onToggleRead,
   onToggleStar,
@@ -85,9 +102,7 @@ export default function ArticleReader({
   return (
     <div
       className={`flex-1 flex flex-col h-full overflow-hidden ${
-        sepia
-          ? 'bg-[#f8f1e3] text-[#3b2f20]'
-          : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100'
+        READER_THEMES[readerTheme] || READER_THEMES.default
       }`}
     >
       {/* Reader Toolbar */}
@@ -163,27 +178,27 @@ export default function ArticleReader({
         </div>
 
         <div className="flex items-center gap-1">
-          {/* Font & Sepia controls */}
-          {onToggleFontStyle && (
+          {/* Font & Reading Theme quick cycle controls */}
+          {onCycleFontStyle && (
             <button
               type="button"
-              onClick={onToggleFontStyle}
+              onClick={onCycleFontStyle}
               className="px-2 py-1 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
             >
-              {fontStyle === 'sans' ? t('articles.fontSerif') : t('articles.fontSans')}
+              {t(`articles.font_${fontStyle}`)}
             </button>
           )}
-          {onToggleSepia && (
+          {onCycleReaderTheme && (
             <button
               type="button"
-              onClick={onToggleSepia}
+              onClick={onCycleReaderTheme}
               className={`px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition ${
-                sepia
+                readerTheme !== 'default'
                   ? 'bg-amber-200/70 text-amber-900'
                   : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
-              {t('articles.sepiaMode')}
+              {t(`articles.theme_${readerTheme}`)}
             </button>
           )}
 
@@ -228,9 +243,8 @@ export default function ArticleReader({
       {/* Article Body */}
       <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6">
         <div
-          className={`max-w-2xl mx-auto ${
-            fontStyle === 'serif' ? 'font-serif' : 'font-sans'
-          }`}
+          className="max-w-2xl mx-auto"
+          style={{ fontFamily: READER_FONTS[fontStyle] || READER_FONTS.sans }}
         >
           {/* Meta */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
@@ -339,7 +353,8 @@ export default function ArticleReader({
 
           {/* Content */}
           <div
-            className="rissly-prose text-[16px]"
+            className="rissly-prose"
+            style={{ fontSize: `${Number(fontSize) || 16}px` }}
             dangerouslySetInnerHTML={{ __html: htmlContent }}
           />
         </div>

@@ -42,8 +42,11 @@ export default function App() {
   const [readerFont, setReaderFont] = useState(
     () => localStorage.getItem('rissly_font') || 'sans'
   );
-  const [readerSepia, setReaderSepia] = useState(
-    () => localStorage.getItem('rissly_sepia') === 'true'
+  const [readerTheme, setReaderTheme] = useState(
+    () => localStorage.getItem('rissly_reader_theme') || 'default'
+  );
+  const [readerFontSize, setReaderFontSize] = useState(
+    () => Number(localStorage.getItem('rissly_font_size')) || 16
   );
   const [hideEmpty, setHideEmpty] = useState(
     () => localStorage.getItem('rissly_hide_empty') === 'true'
@@ -99,8 +102,12 @@ export default function App() {
   }, [readerFont]);
 
   useEffect(() => {
-    localStorage.setItem('rissly_sepia', String(readerSepia));
-  }, [readerSepia]);
+    localStorage.setItem('rissly_reader_theme', readerTheme);
+  }, [readerTheme]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_font_size', String(readerFontSize));
+  }, [readerFontSize]);
 
   useEffect(() => {
     localStorage.setItem('rissly_hide_empty', String(hideEmpty));
@@ -590,11 +597,16 @@ export default function App() {
                 article={selectedArticle}
                 allTags={overview.tags}
                 fontStyle={readerFont}
-                sepia={readerSepia}
-                onToggleFontStyle={() =>
-                  setReaderFont((f) => (f === 'sans' ? 'serif' : 'sans'))
-                }
-                onToggleSepia={() => setReaderSepia((s) => !s)}
+                readerTheme={readerTheme}
+                fontSize={readerFontSize}
+                onCycleFontStyle={() => {
+                  const keys = ['sans', 'serif', 'humanist', 'editorial', 'mono'];
+                  setReaderFont(keys[(keys.indexOf(readerFont) + 1) % keys.length]);
+                }}
+                onCycleReaderTheme={() => {
+                  const keys = ['default', 'sepia', 'paper', 'contrast', 'night'];
+                  setReaderTheme(keys[(keys.indexOf(readerTheme) + 1) % keys.length]);
+                }}
                 onClose={() => setSelectedArticle(null)}
                 onToggleRead={handleToggleRead}
                 onToggleStar={handleToggleStar}
@@ -619,11 +631,16 @@ export default function App() {
                     article={selectedArticle}
                     allTags={overview.tags}
                     fontStyle={readerFont}
-                    sepia={readerSepia}
-                    onToggleFontStyle={() =>
-                      setReaderFont((f) => (f === 'sans' ? 'serif' : 'sans'))
-                    }
-                    onToggleSepia={() => setReaderSepia((s) => !s)}
+                    readerTheme={readerTheme}
+                    fontSize={readerFontSize}
+                    onCycleFontStyle={() => {
+                      const keys = ['sans', 'serif', 'humanist', 'editorial', 'mono'];
+                      setReaderFont(keys[(keys.indexOf(readerFont) + 1) % keys.length]);
+                    }}
+                    onCycleReaderTheme={() => {
+                      const keys = ['default', 'sepia', 'paper', 'contrast', 'night'];
+                      setReaderTheme(keys[(keys.indexOf(readerTheme) + 1) % keys.length]);
+                    }}
                     onClose={() => setSelectedArticle(null)}
                     onToggleRead={handleToggleRead}
                     onToggleStar={handleToggleStar}
@@ -673,7 +690,8 @@ export default function App() {
           accentColor={accentColor}
           viewMode={viewMode}
           readerFont={readerFont}
-          readerSepia={readerSepia}
+          readerTheme={readerTheme}
+          readerFontSize={readerFontSize}
           hideEmpty={hideEmpty}
           showReadingPane={showReadingPane}
           onClose={() => setActiveModal(null)}
@@ -682,7 +700,8 @@ export default function App() {
             setAccentColor(next.accent_color);
             setViewMode(next.view_mode);
             setReaderFont(next.reader_font);
-            setReaderSepia(next.reader_sepia === 'true');
+            setReaderTheme(next.reader_theme);
+            setReaderFontSize(Number(next.reader_font_size) || 16);
             setHideEmpty(next.hide_empty === 'true');
             setShowReadingPane(next.show_reading_pane === 'true');
             if (next.sidebar_items) {

@@ -22,10 +22,12 @@ import {
   RefreshCw,
   ArrowUp,
   ArrowDown,
+  BookOpen,
 } from 'lucide-react';
 import { useI18n, SUPPORTED_LANGUAGES } from '../i18n/index.jsx';
 import { api } from '../api/client.js';
 import { DEFAULT_SIDEBAR_ITEMS } from './Sidebar.jsx';
+import { READER_FONTS } from './ArticleReader.jsx';
 
 const ACCENT_COLORS = [
   { id: 'orange', hex: '#f97316' },
@@ -839,7 +841,8 @@ export function SettingsModal({
   accentColor,
   viewMode,
   readerFont,
-  readerSepia,
+  readerTheme,
+  readerFontSize,
   hideEmpty,
   showReadingPane,
   onSave,
@@ -852,7 +855,8 @@ export function SettingsModal({
   const [localAccent, setLocalAccent] = useState(accentColor || 'orange');
   const [localView, setLocalView] = useState(viewMode);
   const [localFont, setLocalFont] = useState(readerFont || 'sans');
-  const [localSepia, setLocalSepia] = useState(Boolean(readerSepia));
+  const [localReaderTheme, setLocalReaderTheme] = useState(readerTheme || 'default');
+  const [localFontSize, setLocalFontSize] = useState(String(readerFontSize || 16));
   const [localHideEmpty, setLocalHideEmpty] = useState(Boolean(hideEmpty));
   const [localShowPane, setLocalShowPane] = useState(showReadingPane !== false);
   const [localSidebarItems, setLocalSidebarItems] = useState(sidebarItems);
@@ -893,7 +897,8 @@ export function SettingsModal({
         accent_color: localAccent,
         view_mode: localView,
         reader_font: localFont,
-        reader_sepia: String(localSepia),
+        reader_theme: localReaderTheme,
+        reader_font_size: localFontSize,
         hide_empty: String(localHideEmpty),
         show_reading_pane: String(localShowPane),
         sidebar_items: JSON.stringify(localSidebarItems),
@@ -961,10 +966,11 @@ export function SettingsModal({
     }
   };
 
-  // Ordered sections: General first, Shortcuts at the end
+  // Ordered sections: General first, Interface & Reading split, Shortcuts at the end
   const tabs = [
     { id: 'general', label: t('settings.tabGeneral'), icon: Sliders },
-    { id: 'display', label: t('settings.tabDisplay'), icon: Palette },
+    { id: 'interface', label: t('settings.tabInterface'), icon: Palette },
+    { id: 'reading', label: t('settings.tabReading'), icon: BookOpen },
     { id: 'subscriptions', label: t('settings.tabSubscriptions'), icon: Rss },
     { id: 'rules', label: t('settings.tabRules'), icon: Zap },
     { id: 'users', label: t('settings.tabUsers'), icon: Users },
@@ -1004,7 +1010,7 @@ export function SettingsModal({
 
         {/* Right Content */}
         <div className="flex-1 min-w-0">
-          {(activeTab === 'general' || activeTab === 'display') && (
+          {(activeTab === 'general' || activeTab === 'interface' || activeTab === 'reading') && (
             <form onSubmit={handleSubmit} className="space-y-4">
               {activeTab === 'general' && (
                 <>
@@ -1054,7 +1060,7 @@ export function SettingsModal({
                 </>
               )}
 
-              {activeTab === 'display' && (
+              {activeTab === 'interface' && (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1110,31 +1116,7 @@ export function SettingsModal({
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium mb-1">
-                      {t('settings.readerFontLabel')}
-                    </label>
-                    <select
-                      value={localFont}
-                      onChange={(e) => setLocalFont(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-                    >
-                      <option value="sans">{t('articles.fontSans')}</option>
-                      <option value="serif">{t('articles.fontSerif')}</option>
-                    </select>
-                  </div>
-
                   <div className="space-y-2.5 pt-1">
-                    <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={localSepia}
-                        onChange={(e) => setLocalSepia(e.target.checked)}
-                        className="accent-orange-500"
-                      />
-                      {t('settings.readerSepiaLabel')}
-                    </label>
-
                     <label className="flex items-center gap-2.5 text-sm cursor-pointer">
                       <input
                         type="checkbox"
@@ -1197,6 +1179,77 @@ export function SettingsModal({
                         </div>
                       ))}
                     </div>
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'reading' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium mb-1.5">
+                      {t('settings.readerFontLabel')}
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {Object.keys(READER_FONTS).map((fk) => (
+                        <button
+                          key={fk}
+                          type="button"
+                          onClick={() => setLocalFont(fk)}
+                          style={{ fontFamily: READER_FONTS[fk] }}
+                          className={`text-left px-3 py-2.5 rounded-xl border text-sm transition cursor-pointer ${
+                            localFont === fk
+                              ? 'border-orange-500 bg-orange-500/10 text-orange-600 dark:text-orange-400 font-semibold'
+                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                          }`}
+                        >
+                          {t(`articles.font_${fk}`)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium mb-1.5">
+                      {t('settings.readerThemeLabel')}
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {[
+                        { id: 'default', bg: 'bg-white dark:bg-slate-900', text: 'text-slate-900 dark:text-slate-100' },
+                        { id: 'sepia', bg: 'bg-[#f8f1e3]', text: 'text-[#3b2f20]' },
+                        { id: 'paper', bg: 'bg-[#fcfbf7]', text: 'text-slate-800' },
+                        { id: 'contrast', bg: 'bg-white', text: 'text-black' },
+                        { id: 'night', bg: 'bg-slate-950', text: 'text-slate-200' },
+                      ].map((rt) => (
+                        <button
+                          key={rt.id}
+                          type="button"
+                          onClick={() => setLocalReaderTheme(rt.id)}
+                          className={`px-3 py-2.5 rounded-xl border text-xs font-medium transition cursor-pointer ${rt.bg} ${rt.text} ${
+                            localReaderTheme === rt.id
+                              ? 'border-orange-500 ring-2 ring-orange-500/30'
+                              : 'border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          {t(`articles.theme_${rt.id}`)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium mb-1">
+                      {t('settings.readerFontSizeLabel')}
+                    </label>
+                    <select
+                      value={localFontSize}
+                      onChange={(e) => setLocalFontSize(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    >
+                      <option value="14">14px ({t('settings.sizeSmall')})</option>
+                      <option value="16">16px ({t('settings.sizeMedium')})</option>
+                      <option value="18">18px ({t('settings.sizeLarge')})</option>
+                      <option value="20">20px ({t('settings.sizeXLarge')})</option>
+                    </select>
                   </div>
                 </>
               )}
