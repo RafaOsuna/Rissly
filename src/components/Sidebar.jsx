@@ -189,23 +189,24 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* Primary Actions: Add Feed + Manage Subscriptions */}
+        {/* Primary Actions: Manage Subscriptions (primary) + Add Feed (+) */}
         <div className="p-3 shrink-0 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={onOpenAddFeed}
-            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-medium text-sm shadow-sm shadow-orange-500/20 transition cursor-pointer"
+            onClick={onOpenManageSubscriptions}
+            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-medium text-xs sm:text-sm shadow-sm shadow-orange-500/20 transition cursor-pointer truncate"
           >
-            <Plus className="w-4 h-4" />
-            {t('nav.addFeed')}
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t('nav.manageSubscriptions')}</span>
           </button>
           <button
             type="button"
-            onClick={onOpenManageSubscriptions}
-            title={t('nav.manageSubscriptions')}
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            onClick={onOpenAddFeed}
+            title={t('nav.addFeed')}
+            aria-label={t('nav.addFeed')}
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-orange-500 transition cursor-pointer shrink-0"
           >
-            <SlidersHorizontal className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
           </button>
         </div>
 
