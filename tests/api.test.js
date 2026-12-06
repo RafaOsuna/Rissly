@@ -111,6 +111,22 @@ describe('Rissly Backend & API', () => {
       }),
     });
     assert.equal(loginRes.status, 200);
+
+    // Admin can promote regularuser to admin and delete them (but not self)
+    const regularId = usersBody.users.find((u) => u.username === 'regularuser').id;
+    const promoteRes = await fetch(`${baseUrl}/api/users/${regularId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ role: 'admin' }),
+    });
+    assert.equal(promoteRes.status, 200);
+    assert.equal((await promoteRes.json()).user.role, 'admin');
+
+    const delUserRes = await fetch(`${baseUrl}/api/users/${regularId}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(delUserRes.status, 200);
   });
 
   it('GET /api/overview returns seeded folders, feeds, tags, and settings', async () => {

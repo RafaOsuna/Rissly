@@ -23,6 +23,9 @@ export const api = {
   updateProfile: (payload) =>
     request('/auth/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
   getUsers: () => request('/users'),
+  updateUser: (id, payload) =>
+    request(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteUser: (id) => request(`/users/${id}`, { method: 'DELETE' }),
 
   getOverview: () => request('/overview'),
 

@@ -36,6 +36,59 @@ export function createApiRouter(db) {
     res.json({ users });
   });
 
+  // Admin: update a user's role or email
+  router.patch('/users/:id', (req, res) => {
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    const targetId = Number(req.params.id);
+    const target = db.prepare('SELECT * FROM users WHERE id = ?').get(targetId);
+    if (!target) return res.status(404).json({ error: 'User not found' });
+
+    const nextRole =
+      req.body?.role === 'admin' || req.body?.role === 'user'
+        ? req.body.role
+        : target.role;
+    if (targetId === req.user.id && nextRole !== 'admin') {
+      return res
+        .status(400)
+        .json({ error: 'You cannot remove your own admin privileges' });
+    }
+
+    const nextEmail =
+      req.body?.email !== undefined
+        ? String(req.body.email).trim()
+        : target.email;
+
+    db.prepare('UPDATE users SET role = ?, email = ? WHERE id = ?').run(
+      nextRole,
+      nextEmail,
+      targetId
+    );
+
+    const updated = db
+      .prepare(
+        'SELECT id, username, email, role, provider, avatar_url, created_at FROM users WHERE id = ?'
+      )
+      .get(targetId);
+    res.json({ user: updated });
+  });
+
+  // Admin: delete a user
+  router.delete('/users/:id', (req, res) => {
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    const targetId = Number(req.params.id);
+    if (targetId === req.user.id) {
+      return res
+        .status(400)
+        .json({ error: 'You cannot delete your own account while signed in' });
+    }
+    db.prepare('DELETE FROM users WHERE id = ?').run(targetId);
+    res.json({ deleted: true });
+  });
+
   // Overview: folders, feeds with unread counts, tags, smart counts, settings
   router.get('/overview', (_req, res) => {
     const folders = db
