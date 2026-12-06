@@ -33,8 +33,15 @@ export function parseCookies(cookieHeader = '') {
 
 export function sanitizeUser(row) {
   if (!row) return null;
-  const { password_hash: _ignored, ...safe } = row;
-  return safe;
+  const {
+    password_hash: _ignored,
+    api_password_hash: apiHash,
+    ...safe
+  } = row;
+  return {
+    ...safe,
+    hasApiPassword: Boolean(apiHash),
+  };
 }
 
 export function createSession(db, userId) {
@@ -203,8 +210,10 @@ export function createAuthRouter(db) {
       req.body?.email !== undefined ? String(req.body.email).trim() : row.email;
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
+    const apiPassword = String(req.body?.apiPassword || '');
 
     let nextPasswordHash = row.password_hash;
+    let nextApiPasswordHash = row.api_password_hash || '';
 
     if (newPassword) {
       if (row.provider !== 'local') {
@@ -225,9 +234,18 @@ export function createAuthRouter(db) {
       nextPasswordHash = hashPassword(newPassword);
     }
 
+    if (apiPassword) {
+      if (apiPassword.length < 6) {
+        return res
+          .status(400)
+          .json({ error: 'Mobile sync password must be at least 6 characters' });
+      }
+      nextApiPasswordHash = hashPassword(apiPassword);
+    }
+
     db.prepare(
-      'UPDATE users SET email = ?, password_hash = ? WHERE id = ?'
-    ).run(nextEmail, nextPasswordHash, row.id);
+      'UPDATE users SET email = ?, password_hash = ?, api_password_hash = ? WHERE id = ?'
+    ).run(nextEmail, nextPasswordHash, nextApiPasswordHash, row.id);
 
     const updated = sanitizeUser(
       db.prepare('SELECT * FROM users WHERE id = ?').get(row.id)

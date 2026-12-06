@@ -98,6 +98,16 @@ Requires **Node.js 22.5+** (or **Node.js 24 LTS** recommended).
 
 ---
 
+## Mobile App Sync (FreshRSS / Google Reader API)
+
+Rissly includes a **FreshRSS / Google Reader compatible API** (`/api/greader.php`), so you can sync your subscriptions, unread counts, and starred articles with mobile apps like **Agr Reader**, **Reeder**, **NetNewsWire**, **FeedMe**, and **ReadYou**:
+
+1. In your mobile app, choose **FreshRSS** (or **Google Reader**).
+2. Enter Server URL: `http://<your-server>:3000/api/greader.php`
+3. Enter your Rissly username and password (or set an App Password in **Settings → Users** if you signed in with Google).
+
+---
+
 ## Development Mode
 
 Run both the Express backend (port `3000`) and Vite hot-reload frontend (port `5173`):

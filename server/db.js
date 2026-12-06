@@ -150,6 +150,12 @@ function initSchema(db) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  // Safe migration for api_password_hash on existing databases
+  const userCols = db.prepare('PRAGMA table_info(users)').all();
+  if (!userCols.some((c) => c.name === 'api_password_hash')) {
+    db.exec("ALTER TABLE users ADD COLUMN api_password_hash TEXT DEFAULT ''");
+  }
 }
 
 function seedDefaults(db) {

@@ -219,4 +219,54 @@ describe('Rissly Backend & API', () => {
     assert.equal(body.settings.language, 'es');
     assert.equal(body.settings.theme, 'dark');
   });
+
+  it('FreshRSS / Google Reader API ClientLogin, subscriptions, stream, and edit-tag work', async () => {
+    const loginRes = await fetch(`${baseUrl}/api/greader.php/accounts/ClientLogin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        Email: 'adminuser',
+        Passwd: 'password123',
+      }),
+    });
+    assert.equal(loginRes.status, 200);
+    const loginText = await loginRes.text();
+    const authMatch = loginText.match(/Auth=(.+)/);
+    assert.ok(authMatch);
+    const authToken = authMatch[1].trim();
+
+    const subRes = await fetch(
+      `${baseUrl}/api/greader.php/reader/api/0/subscription/list`,
+      { headers: { Authorization: `GoogleLogin auth=${authToken}` } }
+    );
+    assert.equal(subRes.status, 200);
+    const subBody = await subRes.json();
+    assert.ok(Array.isArray(subBody.subscriptions));
+    assert.ok(subBody.subscriptions.length >= 5);
+
+    const idsRes = await fetch(
+      `${baseUrl}/api/greader.php/reader/api/0/stream/items/ids?s=user/-/state/com.google/reading-list`,
+      { headers: { Authorization: `GoogleLogin auth=${authToken}` } }
+    );
+    assert.equal(idsRes.status, 200);
+    const idsBody = await idsRes.json();
+    assert.ok(idsBody.itemRefs.length >= 1);
+
+    const editRes = await fetch(
+      `${baseUrl}/api/greader.php/reader/api/0/edit-tag`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Authorization: `GoogleLogin auth=${authToken}`,
+        },
+        body: new URLSearchParams({
+          i: idsBody.itemRefs[0].id,
+          a: 'user/-/state/com.google/read',
+        }),
+      }
+    );
+    assert.equal(editRes.status, 200);
+    assert.equal(await editRes.text(), 'OK');
+  });
 });

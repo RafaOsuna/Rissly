@@ -874,6 +874,7 @@ export function SettingsModal({
   const [profileEmail, setProfileEmail] = useState(currentUser?.email || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [apiPassword, setApiPassword] = useState('');
   const [profileMsg, setProfileMsg] = useState('');
   const [profileErr, setProfileErr] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -972,10 +973,12 @@ export function SettingsModal({
         email: profileEmail,
         currentPassword: currentPassword || undefined,
         newPassword: newPassword || undefined,
+        apiPassword: apiPassword || undefined,
       });
       onProfileUpdated?.(res.user);
       setCurrentPassword('');
       setNewPassword('');
+      setApiPassword('');
       setProfileMsg(t('settings.profileUpdated'));
       if (currentUser?.role === 'admin') {
         api.getUsers().then((r) => setAllUsers(r.users || [])).catch(() => {});
@@ -1466,6 +1469,47 @@ export function SettingsModal({
                   </button>
                 </div>
               </form>
+
+              {/* Mobile Sync (FreshRSS / Google Reader API) */}
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {t('settings.mobileSyncTitle')}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {t('settings.mobileSyncDesc')}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div className="text-slate-400 mb-0.5">{t('settings.mobileSyncUrl')}</div>
+                    <code className="font-mono text-[11px] break-all select-all">
+                      {typeof window !== 'undefined' ? `${window.location.origin}/api/greader.php` : '/api/greader.php'}
+                    </code>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div className="text-slate-400 mb-0.5">{t('auth.username')}</div>
+                    <code className="font-mono text-[11px] select-all">
+                      {currentUser?.username}
+                    </code>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <input
+                    type="password"
+                    value={apiPassword}
+                    onChange={(e) => setApiPassword(e.target.value)}
+                    placeholder={t('settings.mobileSyncPassPlaceholder')}
+                    className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingProfile || apiPassword.length < 6}
+                    onClick={handleProfileSubmit}
+                    className="px-3 py-1.5 text-xs rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-medium disabled:opacity-50 cursor-pointer"
+                  >
+                    {t('settings.mobileSyncSavePass')}
+                  </button>
+                </div>
+              </div>
 
               {/* Admin: All Registered Users */}
               {currentUser?.role === 'admin' && (

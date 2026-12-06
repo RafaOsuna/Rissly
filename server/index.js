@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getDb } from './db.js';
 import { createApiRouter } from './routes.js';
+import { createGreaderRouter } from './greader.js';
 import { refreshAllFeeds } from './feedService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -14,6 +15,13 @@ export function createApp(dbInstance) {
   const app = express();
 
   app.use(express.json({ limit: '5mb' }));
+  app.use(express.urlencoded({ extended: true }));
+
+  // FreshRSS / Google Reader compatible API (must be mounted before /api auth middleware)
+  const greaderRouter = createGreaderRouter(db);
+  app.use('/api/greader.php', greaderRouter);
+  app.use(greaderRouter);
+
   app.use('/api', createApiRouter(db));
 
   const distDir = path.join(ROOT_DIR, 'dist');
