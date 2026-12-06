@@ -184,3 +184,141 @@
   background: rgba(148, 163, 184, 0.12);
   font-weight: 600;
 }
+
+/* =========================================================
+   UI Style Themes (classic | editorial | bento | magazine | swiss)
+   ========================================================= */
+
+/* 1. Editorial Minimal: soft tonal surfaces, minimal borders, serif titles */
+:root[data-ui-style="editorial"] .rissly-shell {
+  background-color: #f6f7f9;
+}
+:root.dark[data-ui-style="editorial"] .rissly-shell {
+  background-color: #090a0f;
+}
+:root[data-ui-style="editorial"] .rissly-sidebar {
+  background-color: #f1f3f6;
+  border-color: transparent;
+}
+:root.dark[data-ui-style="editorial"] .rissly-sidebar {
+  background-color: #0d0f15;
+  border-color: transparent;
+}
+:root[data-ui-style="editorial"] .rissly-topbar {
+  background-color: #f6f7f9;
+  border-color: rgba(148, 163, 184, 0.14);
+}
+:root.dark[data-ui-style="editorial"] .rissly-topbar {
+  background-color: #090a0f;
+  border-color: rgba(148, 163, 184, 0.1);
+}
+:root[data-ui-style="editorial"] .rissly-stream,
+:root[data-ui-style="editorial"] .rissly-reader {
+  background-color: #ffffff;
+}
+:root.dark[data-ui-style="editorial"] .rissly-stream,
+:root.dark[data-ui-style="editorial"] .rissly-reader {
+  background-color: #11131a;
+}
+:root[data-ui-style="editorial"] .rissly-reader h1,
+:root[data-ui-style="editorial"] .rissly-stream article h3 {
+  font-family: Georgia, 'Palatino Linotype', serif;
+  letter-spacing: -0.01em;
+}
+
+/* 2. Floating Bento & Glass: rounded floating panels with backdrop-blur */
+:root[data-ui-style="bento"] .rissly-shell {
+  background: linear-gradient(135deg, #eef2f7 0%, #f8fafc 50%, #f1f5f9 100%);
+  padding: 0.625rem;
+  gap: 0.625rem;
+}
+:root.dark[data-ui-style="bento"] .rissly-shell {
+  background: linear-gradient(135deg, #050811 0%, #0b1120 50%, #090d16 100%);
+  padding: 0.625rem;
+  gap: 0.625rem;
+}
+:root[data-ui-style="bento"] .rissly-sidebar {
+  border-radius: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+}
+:root.dark[data-ui-style="bento"] .rissly-sidebar {
+  background: rgba(15, 23, 42, 0.82);
+  border-color: rgba(148, 163, 184, 0.15);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+:root[data-ui-style="bento"] .rissly-main {
+  gap: 0.625rem;
+}
+:root[data-ui-style="bento"] .rissly-topbar {
+  border-radius: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+}
+:root.dark[data-ui-style="bento"] .rissly-topbar {
+  background: rgba(15, 23, 42, 0.8);
+  border-color: rgba(148, 163, 184, 0.15);
+}
+:root[data-ui-style="bento"] .rissly-workspace {
+  gap: 0.5rem;
+}
+:root[data-ui-style="bento"] .rissly-stream,
+:root[data-ui-style="bento"] .rissly-reader {
+  border-radius: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+}
+:root.dark[data-ui-style="bento"] .rissly-stream,
+:root.dark[data-ui-style="bento"] .rissly-reader {
+  border-color: rgba(148, 163, 184, 0.15);
+}
+:root[data-ui-style="bento"] .rissly-divider {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* 3. Modern Magazine: expressive typography, bold headlines, rich visual feel */
+:root[data-ui-style="magazine"] .rissly-stream article h3,
+:root[data-ui-style="magazine"] .rissly-reader h1 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+:root[data-ui-style="magazine"] .rissly-stream article {
+  padding-top: 1.1rem;
+  padding-bottom: 1.1rem;
+}
+:root[data-ui-style="magazine"] .rissly-topbar {
+  border-bottom-width: 2px;
+}
+
+/* 4. Compact Pro / Swiss Grid: crisp high-contrast, sharp geometry, mono counters */
+:root[data-ui-style="swiss"] .rissly-shell,
+:root[data-ui-style="swiss"] .rissly-sidebar,
+:root[data-ui-style="swiss"] .rissly-topbar,
+:root[data-ui-style="swiss"] .rissly-stream,
+:root[data-ui-style="swiss"] .rissly-reader {
+  border-radius: 0 !important;
+}
+:root[data-ui-style="swiss"] * {
+  --tw-shadow: 0 0 #0000;
+}
+:root.dark[data-ui-style="swiss"] .rissly-shell,
+:root.dark[data-ui-style="swiss"] .rissly-sidebar,
+:root.dark[data-ui-style="swiss"] .rissly-topbar,
+:root.dark[data-ui-style="swiss"] .rissly-stream,
+:root.dark[data-ui-style="swiss"] .rissly-reader {
+  background-color: #000000;
+  border-color: #27272a;
+}
+:root[data-ui-style="swiss"] .tabular-nums {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+:root[data-ui-style="swiss"] .rissly-sidebar button,
+:root[data-ui-style="swiss"] .rissly-topbar button,
+:root[data-ui-style="swiss"] .rissly-topbar input {
+  border-radius: 0.375rem;
+}

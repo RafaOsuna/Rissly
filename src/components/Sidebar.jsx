@@ -165,7 +165,7 @@ export default function Sidebar({
       )}
       <aside
         style={{ '--rissly-sidebar-w': `${width}px` }}
-        className={`fixed lg:static inset-y-0 left-0 z-40 w-72 lg:w-[var(--rissly-sidebar-w)] shrink-0 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-transform duration-200 ${
+        className={`rissly-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 lg:w-[var(--rissly-sidebar-w)] shrink-0 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-transform duration-200 ${
           open ? 'translate-x-0' : '-translate-x-full lg:hidden'
         }`}
       >

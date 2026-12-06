@@ -37,6 +37,9 @@ export default function App() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('rissly_theme') || 'light'
   );
+  const [uiStyle, setUiStyle] = useState(
+    () => localStorage.getItem('rissly_ui_style') || 'bento'
+  );
   const [accentColor, setAccentColor] = useState(
     () => localStorage.getItem('rissly_accent') || 'orange'
   );
@@ -104,6 +107,11 @@ export default function App() {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('rissly_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ui-style', uiStyle);
+    localStorage.setItem('rissly_ui_style', uiStyle);
+  }, [uiStyle]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-accent', accentColor);
@@ -526,7 +534,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="rissly-shell h-screen w-screen flex overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <Sidebar
         open={sidebarOpen}
         width={sidebarWidth}
@@ -568,7 +576,7 @@ export default function App() {
           onMouseDown={startSidebarResize}
           role="separator"
           aria-orientation="vertical"
-          className={`hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center group transition-colors border-r border-slate-200/80 dark:border-slate-800 ${
+          className={`rissly-divider hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center group transition-colors border-r border-slate-200/80 dark:border-slate-800 ${
             isResizingSidebar
               ? 'bg-orange-500/25'
               : 'bg-slate-50 dark:bg-slate-900 hover:bg-orange-500/15'
@@ -584,7 +592,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="rissly-main flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopBar
           title={currentTitle}
           sidebarOpen={sidebarOpen}
@@ -618,7 +626,7 @@ export default function App() {
         {/* Main Split Workspace */}
         <div
           ref={splitContainerRef}
-          className="flex-1 flex min-h-0 overflow-hidden relative"
+          className="rissly-workspace flex-1 flex min-h-0 overflow-hidden relative"
         >
           {/* Article Stream */}
           <div
@@ -627,7 +635,7 @@ export default function App() {
                 ? { '--rissly-list-w': `${listWidth}px` }
                 : undefined
             }
-            className={`overflow-y-auto bg-white dark:bg-slate-900/60 ${
+            className={`rissly-stream overflow-y-auto bg-white dark:bg-slate-900/60 ${
               showReadingPane
                 ? selectedArticle
                   ? 'hidden lg:block lg:w-[var(--rissly-list-w)] shrink-0'
@@ -653,7 +661,7 @@ export default function App() {
               onMouseDown={startResize}
               role="separator"
               aria-orientation="vertical"
-              className={`hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center group transition-colors border-x border-slate-200/80 dark:border-slate-800 ${
+              className={`rissly-divider hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center group transition-colors border-x border-slate-200/80 dark:border-slate-800 ${
                 isResizing
                   ? 'bg-orange-500/25'
                   : 'bg-slate-50 dark:bg-slate-900 hover:bg-orange-500/15'
@@ -679,6 +687,7 @@ export default function App() {
               <ArticleReader
                 article={selectedArticle}
                 allTags={overview.tags}
+                uiStyle={uiStyle}
                 fontStyle={readerFont}
                 readerTheme={readerTheme}
                 fontSize={readerFontSize}
@@ -714,6 +723,7 @@ export default function App() {
                   <ArticleReader
                     article={selectedArticle}
                     allTags={overview.tags}
+                    uiStyle={uiStyle}
                     fontStyle={readerFont}
                     readerTheme={readerTheme}
                     fontSize={readerFontSize}
@@ -785,6 +795,7 @@ export default function App() {
             loadArticles();
           }}
           theme={theme}
+          uiStyle={uiStyle}
           accentColor={accentColor}
           viewMode={viewMode}
           readerFont={readerFont}
@@ -795,6 +806,7 @@ export default function App() {
           onClose={() => setActiveModal(null)}
           onSave={async (next) => {
             setTheme(next.theme);
+            setUiStyle(next.ui_style || 'classic');
             setAccentColor(next.accent_color);
             setViewMode(next.view_mode);
             setReaderFont(next.reader_font);

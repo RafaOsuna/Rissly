@@ -839,6 +839,7 @@ export function SettingsModal({
   onProfileUpdated,
   onOverviewChanged,
   theme,
+  uiStyle,
   accentColor,
   viewMode,
   readerFont,
@@ -853,6 +854,7 @@ export function SettingsModal({
   const [activeTab, setActiveTab] = useState(initialTab);
   const [localLang, setLocalLang] = useState(lang);
   const [localTheme, setLocalTheme] = useState(theme);
+  const [localUiStyle, setLocalUiStyle] = useState(uiStyle || 'bento');
   const [localAccent, setLocalAccent] = useState(accentColor || 'orange');
   const [localView, setLocalView] = useState(viewMode);
   const [localFont, setLocalFont] = useState(readerFont || 'sans');
@@ -897,6 +899,7 @@ export function SettingsModal({
       await onSave({
         language: localLang,
         theme: localTheme,
+        ui_style: localUiStyle,
         accent_color: localAccent,
         view_mode: localView,
         reader_font: localFont,
@@ -1110,6 +1113,35 @@ export function SettingsModal({
 
               {activeTab === 'interface' && (
                 <>
+                  <div>
+                    <label className="block text-xs font-medium mb-1.5">
+                      {t('settings.uiStyleLabel')}
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {['bento', 'editorial', 'magazine', 'swiss', 'classic'].map(
+                        (st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => setLocalUiStyle(st)}
+                            className={`text-left p-2.5 rounded-xl border transition cursor-pointer ${
+                              localUiStyle === st
+                                ? 'border-orange-500 bg-orange-500/10 ring-1 ring-orange-500/30'
+                                : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                            }`}
+                          >
+                            <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                              {t(`settings.style_${st}`)}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                              {t(`settings.styleDesc_${st}`)}
+                            </div>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium mb-1">

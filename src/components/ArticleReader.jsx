@@ -53,6 +53,7 @@ export const DEFAULT_SHARE_OPTIONS = [
 export default function ArticleReader({
   article,
   allTags,
+  uiStyle = 'classic',
   fontStyle = 'sans',
   readerTheme = 'default',
   fontSize = 16,
@@ -73,10 +74,11 @@ export default function ArticleReader({
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [showTagMenu, setShowTagMenu] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   if (!article) {
     return (
-      <div className="hidden lg:flex flex-1 items-center justify-center p-8 text-center bg-slate-50/50 dark:bg-slate-950/40">
+      <div className="rissly-reader hidden lg:flex flex-1 items-center justify-center p-8 text-center bg-slate-50/50 dark:bg-slate-950/40">
         <div className="max-w-sm space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center mx-auto">
             <BookOpen className="w-7 h-7" />
@@ -189,10 +191,19 @@ export default function ArticleReader({
 
   return (
     <div
-      className={`flex-1 flex flex-col h-full overflow-hidden ${
+      className={`rissly-reader flex-1 flex flex-col h-full overflow-hidden relative ${
         READER_THEMES[readerTheme] || READER_THEMES.default
       }`}
     >
+      {/* Reading progress bar */}
+      {scrollProgress > 0 && (
+        <div className="h-0.5 w-full bg-slate-200/50 dark:bg-slate-800/50 shrink-0">
+          <div
+            className="h-full bg-orange-500 transition-all duration-100"
+            style={{ width: `${scrollProgress}%` }}
+          />
+        </div>
+      )}
       {/* Reader Toolbar */}
       <div className="h-12 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 shrink-0 gap-2">
         <div className="flex items-center gap-1">
@@ -409,11 +420,31 @@ export default function ArticleReader({
       </div>
 
       {/* Article Body */}
-      <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6">
+      <div
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const max = el.scrollHeight - el.clientHeight;
+          setScrollProgress(max > 0 ? Math.min(100, Math.round((el.scrollTop / max) * 100)) : 0);
+        }}
+        className="flex-1 overflow-y-auto px-5 sm:px-8 py-6"
+      >
         <div
           className="max-w-2xl mx-auto"
           style={{ fontFamily: READER_FONTS[fontStyle] || READER_FONTS.sans }}
         >
+          {/* Magazine Hero Image */}
+          {uiStyle === 'magazine' && article.image_url && (
+            <div className="mb-5 rounded-2xl overflow-hidden max-h-72 bg-slate-100 dark:bg-slate-800 shadow-md">
+              <img
+                src={article.image_url}
+                alt=""
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.parentElement.style.display = 'none';
+                }}
+              />
+            </div>
+          )}
           {/* Meta */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
             <span className="font-semibold text-orange-600 dark:text-orange-400">

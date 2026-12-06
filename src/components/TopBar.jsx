@@ -48,7 +48,7 @@ export default function TopBar({
   ];
 
   return (
-    <header className="h-14 px-3 sm:px-4 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
+    <header className="rissly-topbar h-14 px-3 sm:px-4 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
       {/* Left: Sidebar toggle + Current View Title */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
