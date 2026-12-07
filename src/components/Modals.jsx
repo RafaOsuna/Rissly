@@ -1691,7 +1691,7 @@ export function SettingsModal({
                           onClick={() => setShowCreateUser(false)}
                           className="px-3 py-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
                         >
-                          {t('common.cancel')}
+                          {t('feeds.cancel')}
                         </button>
                         <button
                           type="button"
