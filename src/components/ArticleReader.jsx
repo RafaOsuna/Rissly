@@ -18,6 +18,7 @@ import {
   Clock,
   BookOpen,
   Check,
+  ArrowLeft,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -54,6 +55,7 @@ export default function ArticleReader({
   article,
   allTags,
   uiStyle = 'classic',
+  showBackButton = false,
   fontStyle = 'sans',
   readerTheme = 'default',
   fontSize = 16,
@@ -207,6 +209,16 @@ export default function ArticleReader({
       {/* Reader Toolbar */}
       <div className="h-12 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 shrink-0 gap-2">
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${
+              showBackButton ? 'inline-flex' : 'inline-flex lg:hidden'
+            } items-center gap-1.5 px-2.5 py-1 mr-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer`}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{t('articles.back')}</span>
+          </button>
           <button
             type="button"
             onClick={() => onToggleRead(article)}
@@ -432,9 +444,9 @@ export default function ArticleReader({
           className="max-w-2xl mx-auto"
           style={{ fontFamily: READER_FONTS[fontStyle] || READER_FONTS.sans }}
         >
-          {/* Magazine Hero Image */}
-          {uiStyle === 'magazine' && article.image_url && (
-            <div className="mb-5 rounded-2xl overflow-hidden max-h-72 bg-slate-100 dark:bg-slate-800 shadow-md">
+          {/* Featured Cover Image (all themes, if not already embedded in article HTML) */}
+          {article.image_url && !htmlContent.includes(article.image_url) && (
+            <div className="mb-5 rounded-2xl overflow-hidden max-h-80 bg-slate-100 dark:bg-slate-800 shadow-sm">
               <img
                 src={article.image_url}
                 alt=""

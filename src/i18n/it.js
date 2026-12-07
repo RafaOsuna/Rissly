@@ -67,6 +67,7 @@ export default {
     noArticleSelected: 'Seleziona un articolo da leggere',
     noArticleSelectedHint: 'Usa j / k per navigare, m per segnare letto, s per preferiti.',
     closeReader: 'Chiudi lettore',
+    back: 'Indietro',
     fontSans: 'Sans',
     fontSerif: 'Serif',
     sepiaMode: 'Seppia',

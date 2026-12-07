@@ -362,6 +362,26 @@ export default function App() {
     await Promise.all([loadOverview(), loadArticles()]);
   };
 
+  const handleFetchFull = useCallback(async (article, silent = false) => {
+    setFetchingFull(true);
+    try {
+      const res = await api.fetchFullArticle(article.id);
+      const updated = {
+        ...article,
+        full_content: res.full_content,
+        reading_time: res.reading_time,
+      };
+      setSelectedArticle((prev) => (prev?.id === article.id ? updated : prev));
+      setArticles((prev) =>
+        prev.map((a) => (a.id === article.id ? updated : a))
+      );
+    } catch (err) {
+      if (!silent) alert(err.message);
+    } finally {
+      setFetchingFull(false);
+    }
+  }, []);
+
   const handleSelectArticle = useCallback(
     async (article) => {
       setSelectedArticle(article);
@@ -376,8 +396,14 @@ export default function App() {
         await api.updateArticle(article.id, { is_read: true });
         loadOverview();
       }
+
+      // Auto-fetch full content if RSS feed only provided a short teaser
+      const rawText = (article.content || article.summary || '').replace(/<[^>]+>/g, '').trim();
+      if (article.url && !article.full_content && rawText.length < 450) {
+        handleFetchFull(article, true);
+      }
     },
-    [overview.settings, loadOverview]
+    [overview.settings, loadOverview, handleFetchFull]
   );
 
   const handleToggleRead = useCallback(
@@ -424,26 +450,6 @@ export default function App() {
     },
     [loadOverview]
   );
-
-  const handleFetchFull = async (article) => {
-    setFetchingFull(true);
-    try {
-      const res = await api.fetchFullArticle(article.id);
-      const updated = {
-        ...article,
-        full_content: res.full_content,
-        reading_time: res.reading_time,
-      };
-      setSelectedArticle(updated);
-      setArticles((prev) =>
-        prev.map((a) => (a.id === article.id ? updated : a))
-      );
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setFetchingFull(false);
-    }
-  };
 
   const handleAddTag = async (articleId, payload) => {
     const res = await api.addArticleTag(articleId, payload);
@@ -727,7 +733,9 @@ export default function App() {
                 ? selectedArticle
                   ? 'hidden lg:block lg:w-[var(--rissly-list-w)] shrink-0'
                   : 'flex-1 lg:flex-none lg:w-[var(--rissly-list-w)] shrink-0'
-                : 'flex-1'
+                : selectedArticle
+                  ? 'hidden'
+                  : 'flex-1'
             }`}
           >
             <ArticleList
@@ -764,8 +772,8 @@ export default function App() {
             </div>
           )}
 
-          {/* Reading Pane (Right Column when enabled, or overlay when an article is opened) */}
-          {showReadingPane ? (
+          {/* Reading Pane (Right Column when enabled, or seamless full-pane reader when selected) */}
+          {(showReadingPane || selectedArticle) && (
             <div
               className={`flex-1 flex min-w-0 overflow-hidden ${
                 selectedArticle ? 'flex' : 'hidden lg:flex'
@@ -775,6 +783,7 @@ export default function App() {
                 article={selectedArticle}
                 allTags={overview.tags}
                 uiStyle={uiStyle}
+                showBackButton={!showReadingPane}
                 fontStyle={readerFont}
                 readerTheme={readerTheme}
                 fontSize={readerFontSize}
@@ -797,44 +806,6 @@ export default function App() {
                 onRemoveTag={handleRemoveTag}
               />
             </div>
-          ) : (
-            selectedArticle && (
-              <div
-                className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 sm:p-6"
-                onClick={() => setSelectedArticle(null)}
-              >
-                <div
-                  className="w-full max-w-3xl h-[88vh] rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <ArticleReader
-                    article={selectedArticle}
-                    allTags={overview.tags}
-                    uiStyle={uiStyle}
-                    fontStyle={readerFont}
-                    readerTheme={readerTheme}
-                    fontSize={readerFontSize}
-                    shareOptions={shareOptions}
-                    onCycleFontStyle={() => {
-                      const keys = ['sans', 'serif', 'humanist', 'editorial', 'mono'];
-                      setReaderFont(keys[(keys.indexOf(readerFont) + 1) % keys.length]);
-                    }}
-                    onCycleReaderTheme={() => {
-                      const keys = ['default', 'sepia', 'paper', 'contrast', 'night'];
-                      setReaderTheme(keys[(keys.indexOf(readerTheme) + 1) % keys.length]);
-                    }}
-                    onClose={() => setSelectedArticle(null)}
-                    onToggleRead={handleToggleRead}
-                    onToggleStar={handleToggleStar}
-                    onToggleReadLater={handleToggleReadLater}
-                    onFetchFull={handleFetchFull}
-                    fetchingFull={fetchingFull}
-                    onAddTag={handleAddTag}
-                    onRemoveTag={handleRemoveTag}
-                  />
-                </div>
-              </div>
-            )
           )}
         </div>
       </div>
