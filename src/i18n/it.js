@@ -171,6 +171,8 @@ export default {
     hideEmptyLabel: 'Nascondi cartelle e feed senza articoli non letti',
     showReadingPaneLabel: 'Mostra colonna destra (contenuto dell’articolo)',
     markReadOnOpenLabel: 'Segna automaticamente l’articolo come letto all’apertura',
+    autoNextFeedLabel: 'Quando segni un feed come letto, apri il prossimo feed non letto',
+    autoNextFolderLabel: 'Quando segni una categoria come letta, apri la prossima categoria non letta',
     shareOptionsLabel: 'Opzioni di condivisione',
     tabInterface: 'Interfaccia',
     tabReading: 'Lettura',

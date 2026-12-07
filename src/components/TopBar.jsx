@@ -177,9 +177,6 @@ export default function TopBar({
           {refreshing && refreshProgress && (
             <span className="text-xs font-medium tabular-nums whitespace-nowrap">
               {refreshProgress.completed}/{refreshProgress.total}
-              <span className="hidden md:inline text-[11px] opacity-80 ml-1">
-                (-{refreshProgress.total - refreshProgress.completed})
-              </span>
             </span>
           )}
         </button>

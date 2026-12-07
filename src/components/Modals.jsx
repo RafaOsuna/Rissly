@@ -848,6 +848,8 @@ export function SettingsModal({
   readerFontSize,
   hideEmpty,
   showReadingPane,
+  autoNextFeed,
+  autoNextFolder,
   onSave,
   onClose,
 }) {
@@ -871,6 +873,8 @@ export function SettingsModal({
   const [markReadOnOpen, setMarkReadOnOpen] = useState(
     settings.mark_read_on_open !== 'false'
   );
+  const [localAutoNextFeed, setLocalAutoNextFeed] = useState(Boolean(autoNextFeed));
+  const [localAutoNextFolder, setLocalAutoNextFolder] = useState(Boolean(autoNextFolder));
   const [saved, setSaved] = useState(false);
   const [allUsers, setAllUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -912,6 +916,8 @@ export function SettingsModal({
         share_options: JSON.stringify(localShareOptions),
         refresh_interval: refreshInterval,
         mark_read_on_open: String(markReadOnOpen),
+        auto_next_feed: String(localAutoNextFeed),
+        auto_next_folder: String(localAutoNextFolder),
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -1084,6 +1090,26 @@ export function SettingsModal({
                       className="accent-orange-500"
                     />
                     {t('settings.markReadOnOpenLabel')}
+                  </label>
+
+                  <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={localAutoNextFeed}
+                      onChange={(e) => setLocalAutoNextFeed(e.target.checked)}
+                      className="accent-orange-500"
+                    />
+                    {t('settings.autoNextFeedLabel')}
+                  </label>
+
+                  <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={localAutoNextFolder}
+                      onChange={(e) => setLocalAutoNextFolder(e.target.checked)}
+                      className="accent-orange-500"
+                    />
+                    {t('settings.autoNextFolderLabel')}
                   </label>
 
                   <div className="pt-2 space-y-2">

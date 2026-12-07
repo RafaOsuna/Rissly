@@ -171,6 +171,8 @@ export default {
     hideEmptyLabel: 'Hide folders and feeds with no unread articles',
     showReadingPaneLabel: 'Show right column (article content)',
     markReadOnOpenLabel: 'Automatically mark article as read when opened',
+    autoNextFeedLabel: 'When marking a feed as read, open the next unread feed',
+    autoNextFolderLabel: 'When marking a category as read, open the next unread category',
     shareOptionsLabel: 'Share Menu Options',
     tabInterface: 'Interface',
     tabReading: 'Reading',

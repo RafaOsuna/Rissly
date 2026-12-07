@@ -171,6 +171,8 @@ export default {
     hideEmptyLabel: 'Ordner und Feeds ohne ungelesene Artikel ausblenden',
     showReadingPaneLabel: 'Rechte Spalte (Artikelinhalt) anzeigen',
     markReadOnOpenLabel: 'Artikel beim Öffnen automatisch als gelesen markieren',
+    autoNextFeedLabel: 'Beim Markieren eines Feeds als gelesen zum nächsten ungelesenen Feed wechseln',
+    autoNextFolderLabel: 'Beim Markieren einer Kategorie als gelesen zur nächsten ungelesenen Kategorie wechseln',
     shareOptionsLabel: 'Optionen beim Teilen',
     tabInterface: 'Oberfläche',
     tabReading: 'Lesen',

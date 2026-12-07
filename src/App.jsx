@@ -89,6 +89,12 @@ export default function App() {
   const [unreadOnly, setUnreadOnly] = useState(
     () => localStorage.getItem('rissly_unread_only') !== 'false'
   );
+  const [autoNextFeed, setAutoNextFeed] = useState(
+    () => localStorage.getItem('rissly_auto_next_feed') === 'true'
+  );
+  const [autoNextFolder, setAutoNextFolder] = useState(
+    () => localStorage.getItem('rissly_auto_next_folder') === 'true'
+  );
   const [sort, setSort] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -193,6 +199,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('rissly_unread_only', String(unreadOnly));
   }, [unreadOnly]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_auto_next_feed', String(autoNextFeed));
+  }, [autoNextFeed]);
+
+  useEffect(() => {
+    localStorage.setItem('rissly_auto_next_folder', String(autoNextFolder));
+  }, [autoNextFolder]);
 
   const startResize = useCallback((e) => {
     e.preventDefault();
@@ -458,6 +472,47 @@ export default function App() {
     else if (selection.type === 'tag') payload.tagId = selection.id;
     await api.markAllRead(payload);
     setArticles((prev) => prev.map((a) => ({ ...a, is_read: true })));
+
+    if (selection.type === 'feed' && autoNextFeed) {
+      const feedsList = overview.feeds || [];
+      const curIdx = feedsList.findIndex((f) => f.id === selection.id);
+      const ordered =
+        curIdx >= 0
+          ? [...feedsList.slice(curIdx + 1), ...feedsList.slice(0, curIdx)]
+          : feedsList;
+      const nextFeed = ordered.find(
+        (f) => f.id !== selection.id && (f.unread_count || 0) > 0
+      );
+      if (nextFeed) {
+        setUnreadOnly(true);
+        setSelectedArticle(null);
+        setSelection({ type: 'feed', id: nextFeed.id, label: nextFeed.title });
+      }
+    } else if (selection.type === 'folder' && autoNextFolder) {
+      const foldersList = overview.folders || [];
+      const feedsList = overview.feeds || [];
+      const curIdx = foldersList.findIndex((fol) => fol.id === selection.id);
+      const ordered =
+        curIdx >= 0
+          ? [...foldersList.slice(curIdx + 1), ...foldersList.slice(0, curIdx)]
+          : foldersList;
+      const nextFolder = ordered.find((fol) => {
+        if (fol.id === selection.id) return false;
+        return feedsList.some(
+          (f) => f.folder_id === fol.id && (f.unread_count || 0) > 0
+        );
+      });
+      if (nextFolder) {
+        setUnreadOnly(true);
+        setSelectedArticle(null);
+        setSelection({
+          type: 'folder',
+          id: nextFolder.id,
+          label: nextFolder.name,
+        });
+      }
+    }
+
     loadOverview();
   };
 
@@ -828,6 +883,8 @@ export default function App() {
           readerFontSize={readerFontSize}
           hideEmpty={hideEmpty}
           showReadingPane={showReadingPane}
+          autoNextFeed={autoNextFeed}
+          autoNextFolder={autoNextFolder}
           onClose={() => setActiveModal(null)}
           onSave={async (next) => {
             setTheme(next.theme);
@@ -839,6 +896,8 @@ export default function App() {
             setReaderFontSize(Number(next.reader_font_size) || 16);
             setHideEmpty(next.hide_empty === 'true');
             setShowReadingPane(next.show_reading_pane === 'true');
+            setAutoNextFeed(next.auto_next_feed === 'true');
+            setAutoNextFolder(next.auto_next_folder === 'true');
             if (next.sidebar_items) {
               try {
                 setSidebarItems(JSON.parse(next.sidebar_items));
