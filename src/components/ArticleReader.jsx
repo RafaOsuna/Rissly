@@ -19,6 +19,7 @@ import {
   BookOpen,
   Check,
   ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -54,14 +55,13 @@ export const DEFAULT_SHARE_OPTIONS = [
 export default function ArticleReader({
   article,
   allTags,
-  uiStyle = 'classic',
   showBackButton = false,
+  hasNextUnread = false,
+  onNextUnread,
   fontStyle = 'sans',
   readerTheme = 'default',
   fontSize = 16,
   shareOptions = DEFAULT_SHARE_OPTIONS,
-  onCycleFontStyle,
-  onCycleReaderTheme,
   onClose,
   onToggleRead,
   onToggleStar,
@@ -295,27 +295,14 @@ export default function ArticleReader({
         </div>
 
         <div className="flex items-center gap-1">
-          {/* Font & Reading Theme quick cycle controls */}
-          {onCycleFontStyle && (
+          {hasNextUnread && onNextUnread && (
             <button
               type="button"
-              onClick={onCycleFontStyle}
-              className="px-2 py-1 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+              onClick={onNextUnread}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 mr-1 rounded-lg text-xs font-medium bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
             >
-              {t(`articles.font_${fontStyle}`)}
-            </button>
-          )}
-          {onCycleReaderTheme && (
-            <button
-              type="button"
-              onClick={onCycleReaderTheme}
-              className={`px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition ${
-                readerTheme !== 'default'
-                  ? 'bg-amber-200/70 text-amber-900'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {t(`articles.theme_${readerTheme}`)}
+              <span>{t('articles.nextUnread')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
 

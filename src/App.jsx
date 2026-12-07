@@ -598,6 +598,16 @@ export default function App() {
         }[selection.id] || t('nav.allArticles')
       : selection.label;
 
+  const nextUnreadArticle = (() => {
+    if (!selectedArticle || articles.length === 0) return null;
+    const idx = articles.findIndex((a) => a.id === selectedArticle.id);
+    const ordered =
+      idx >= 0
+        ? [...articles.slice(idx + 1), ...articles.slice(0, idx)]
+        : articles;
+    return ordered.find((a) => a.id !== selectedArticle.id && !a.is_read) || null;
+  })();
+
   const handleLogout = async () => {
     await api.logout();
     setActiveModal(null);
@@ -782,20 +792,15 @@ export default function App() {
               <ArticleReader
                 article={selectedArticle}
                 allTags={overview.tags}
-                uiStyle={uiStyle}
                 showBackButton={!showReadingPane}
+                hasNextUnread={Boolean(nextUnreadArticle)}
+                onNextUnread={() =>
+                  nextUnreadArticle && handleSelectArticle(nextUnreadArticle)
+                }
                 fontStyle={readerFont}
                 readerTheme={readerTheme}
                 fontSize={readerFontSize}
                 shareOptions={shareOptions}
-                onCycleFontStyle={() => {
-                  const keys = ['sans', 'serif', 'humanist', 'editorial', 'mono'];
-                  setReaderFont(keys[(keys.indexOf(readerFont) + 1) % keys.length]);
-                }}
-                onCycleReaderTheme={() => {
-                  const keys = ['default', 'sepia', 'paper', 'contrast', 'night'];
-                  setReaderTheme(keys[(keys.indexOf(readerTheme) + 1) % keys.length]);
-                }}
                 onClose={() => setSelectedArticle(null)}
                 onToggleRead={handleToggleRead}
                 onToggleStar={handleToggleStar}

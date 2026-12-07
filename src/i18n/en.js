@@ -68,6 +68,7 @@ export default {
     noArticleSelectedHint: 'Use j / k to navigate articles, m to toggle read, s to star.',
     closeReader: 'Close reader',
     back: 'Back',
+    nextUnread: 'Next unread',
     fontSans: 'Sans',
     fontSerif: 'Serif',
     sepiaMode: 'Sepia',

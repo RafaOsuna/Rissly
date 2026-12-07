@@ -68,6 +68,7 @@ export default {
     noArticleSelectedHint: '使用 j / k 切换文章，m 切换已读，s 星标。',
     closeReader: '关闭阅读器',
     back: '返回',
+    nextUnread: '下一篇未读',
     fontSans: '无衬线',
     fontSerif: '衬线',
     sepiaMode: '护眼棕',
