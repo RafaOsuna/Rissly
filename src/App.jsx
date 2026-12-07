@@ -362,21 +362,8 @@ export default function App() {
     }
   }, [refreshing, overview.feeds, loadOverview, loadArticles]);
 
-  const autoRefreshedUserRef = useRef(null);
   const handleRefreshAllRef = useRef(handleRefreshAll);
   handleRefreshAllRef.current = handleRefreshAll;
-
-  // Refresh all feeds once when a user logs in / opens the app
-  useEffect(() => {
-    if (
-      authState.user &&
-      overview.feeds.length > 0 &&
-      autoRefreshedUserRef.current !== authState.user.id
-    ) {
-      autoRefreshedUserRef.current = authState.user.id;
-      handleRefreshAllRef.current?.();
-    }
-  }, [authState.user, overview.feeds.length]);
 
   // Periodically refresh feeds according to refresh_interval setting (minutes)
   useEffect(() => {
@@ -393,6 +380,44 @@ export default function App() {
     await api.refreshFeed(feedId);
     await Promise.all([loadOverview(), loadArticles()]);
   };
+
+  const handleRefreshFolder = useCallback(
+    async (folderId) => {
+      if (refreshing) return;
+      const folderFeeds = (overview.feeds || []).filter(
+        (f) => f.folder_id === folderId
+      );
+      if (folderFeeds.length === 0) return;
+
+      setRefreshing(true);
+      setRefreshProgress({ completed: 0, total: folderFeeds.length });
+      let completed = 0;
+
+      try {
+        const batchSize = 3;
+        for (let i = 0; i < folderFeeds.length; i += batchSize) {
+          const batch = folderFeeds.slice(i, i + batchSize);
+          await Promise.all(
+            batch.map(async (feed) => {
+              try {
+                await api.refreshFeed(feed.id);
+              } catch {
+                // ignore individual feed errors
+              } finally {
+                completed++;
+                setRefreshProgress({ completed, total: folderFeeds.length });
+              }
+            })
+          );
+        }
+        await Promise.all([loadOverview(), loadArticles()]);
+      } finally {
+        setRefreshing(false);
+        setRefreshProgress(null);
+      }
+    },
+    [refreshing, overview.feeds, loadOverview, loadArticles]
+  );
 
   const handleFetchFull = useCallback(async (article, silent = false) => {
     setFetchingFull(true);
@@ -739,7 +764,6 @@ export default function App() {
 
   const handleLogout = async () => {
     await api.logout();
-    autoRefreshedUserRef.current = null;
     setActiveModal(null);
     setSelectedArticle(null);
     const nextMode =
@@ -794,22 +818,8 @@ export default function App() {
         }}
         onOpenAddFeed={() => setActiveModal('addFeed')}
         onOpenManageSubscriptions={() => setActiveModal('manageSubscriptions')}
-        onDeleteFolder={async (id) => {
-          await api.deleteFolder(id);
-          if (selection.type === 'folder' && selection.id === id) {
-            setSelection({ type: 'view', id: 'all', label: '' });
-          }
-          loadOverview();
-        }}
-        onDeleteFeed={async (id) => {
-          await api.deleteFeed(id);
-          if (selection.type === 'feed' && selection.id === id) {
-            setSelection({ type: 'view', id: 'all', label: '' });
-          }
-          loadOverview();
-          loadArticles();
-        }}
         onRefreshFeed={handleRefreshFeed}
+        onRefreshFolder={handleRefreshFolder}
         onOpenSettings={() => setActiveModal('settings')}
         onOpenUsersSettings={() => setActiveModal('settings-users')}
         onLogout={handleLogout}
@@ -847,7 +857,7 @@ export default function App() {
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           unreadOnly={unreadOnly}
-          onToggleUnreadOnly={() => setUnreadOnly((v) => !v)}
+          onSetUnreadOnly={setUnreadOnly}
           sort={sort}
           onToggleSort={() =>
             setSort((s) => (s === 'newest' ? 'oldest' : 'newest'))

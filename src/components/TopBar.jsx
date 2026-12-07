@@ -27,7 +27,7 @@ export default function TopBar({
   viewMode,
   onViewModeChange,
   unreadOnly,
-  onToggleUnreadOnly,
+  onSetUnreadOnly,
   sort,
   onToggleSort,
   refreshing,
@@ -89,22 +89,39 @@ export default function TopBar({
 
       {/* Right: Controls */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {/* Unread only filter */}
-        <button
-          type="button"
-          onClick={onToggleUnreadOnly}
-          title={unreadOnly ? t('topbar.showAll') : t('topbar.unreadOnly')}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
-            unreadOnly
-              ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
+        {/* Unread / All segmented filter */}
+        <div
+          className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-xs font-medium"
+          role="group"
+          aria-label={t('topbar.unreadOnly')}
         >
-          <Filter className="w-3.5 h-3.5" />
-          <span className="hidden xl:inline">
-            {unreadOnly ? t('topbar.unreadOnly') : t('topbar.showAll')}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => onSetUnreadOnly(false)}
+            title={t('topbar.showAll')}
+            className={`px-2 py-1 rounded-md transition cursor-pointer ${
+              !unreadOnly
+                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <span className="hidden xl:inline">{t('topbar.showAll')}</span>
+            <span className="xl:hidden">All</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onSetUnreadOnly(true)}
+            title={t('topbar.unreadOnly')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition cursor-pointer ${
+              unreadOnly
+                ? 'bg-orange-500 text-white shadow-xs'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <Filter className="w-3 h-3" />
+            <span className="hidden xl:inline">{t('topbar.unreadOnly')}</span>
+          </button>
+        </div>
 
         {/* Sort */}
         <button

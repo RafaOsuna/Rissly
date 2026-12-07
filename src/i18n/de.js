@@ -99,6 +99,7 @@ export default {
     renameFeed: 'Feed umbenennen',
     moveToFolder: 'In Ordner verschieben',
     refreshFeed: 'Feed aktualisieren',
+    refreshFolder: 'Kategorie aktualisieren',
     unsubscribe: 'Abbestellen',
     folderNamePlaceholder: 'Ordnername...',
     createFolder: 'Erstellen',

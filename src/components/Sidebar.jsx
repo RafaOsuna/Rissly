@@ -15,7 +15,6 @@ import {
   Settings,
   Users,
   LogOut,
-  Trash2,
   RefreshCw,
   AlertCircle,
   SlidersHorizontal,
@@ -46,9 +45,8 @@ export default function Sidebar({
   onSelect,
   onOpenAddFeed,
   onOpenManageSubscriptions,
-  onDeleteFolder,
-  onDeleteFeed,
   onRefreshFeed,
+  onRefreshFolder,
   onOpenSettings,
   onOpenUsersSettings,
   onLogout,
@@ -130,22 +128,9 @@ export default function Sidebar({
               onRefreshFeed(feed.id);
             }}
             title={t('feeds.refreshFeed')}
-            className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+            className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
           >
             <RefreshCw className="w-3 h-3" />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (window.confirm(t('feeds.deleteConfirm'))) {
-                onDeleteFeed(feed.id);
-              }
-            }}
-            title={t('feeds.unsubscribe')}
-            className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-400 hover:text-rose-600 transition"
-          >
-            <Trash2 className="w-3 h-3" />
           </button>
           {feed.unread_count > 0 && (
             <span
@@ -360,18 +345,19 @@ export default function Sidebar({
                                 <span className="truncate font-medium">{folder.name}</span>
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (window.confirm(t('feeds.deleteFolderConfirm'))) {
-                                      onDeleteFolder(folder.id);
-                                    }
-                                  }}
-                                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-400 hover:text-rose-600"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
+                                {folderFeeds.length > 0 && onRefreshFolder && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onRefreshFolder(folder.id);
+                                    }}
+                                    title={t('feeds.refreshFolder')}
+                                    className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
+                                  >
+                                    <RefreshCw className="w-3 h-3" />
+                                  </button>
+                                )}
                                 {folderUnread > 0 && (
                                   <span className="text-xs px-1.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium tabular-nums">
                                     {folderUnread}

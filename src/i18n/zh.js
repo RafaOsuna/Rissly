@@ -99,6 +99,7 @@ export default {
     renameFeed: '重命名订阅',
     moveToFolder: '移动到文件夹',
     refreshFeed: '刷新订阅',
+    refreshFolder: '刷新分类',
     unsubscribe: '取消订阅',
     folderNamePlaceholder: '文件夹名称...',
     createFolder: '创建',
