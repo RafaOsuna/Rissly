@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rissly — Modern Self-Hosted RSS & Atom Feed Reader</title>
+  <meta name="description" content="Rissly es un lector de feeds RSS y Atom moderno y autoalojado con extracción de texto completo, 5 temas visuales, reglas de automatización, sincronización móvil y soporte multiusuario." />
+  <meta property="og:title" content="Rissly — Modern Self-Hosted RSS & Atom Feed Reader" />
+  <meta property="og:description" content="Fast, private, self-hosted RSS & Atom reader with full-text extraction, 5 UI themes, automation rules, and mobile app sync." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://rissly.com" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Glows -->
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <img src="assets/logo.svg" alt="Rissly Logo" class="brand-logo" width="36" height="36" />
+        <span class="brand-name">Rissly</span>
+        <span class="brand-badge">RSS</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features" data-i18n="nav.features">Funciones</a>
+        <a href="#themes" data-i18n="nav.themes">Temas</a>
+        <a href="#gallery" data-i18n="nav.gallery">Interfaz</a>
+        <a href="#mobile" data-i18n="nav.mobile">Móvil y Atajos</a>
+        <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="es">ES</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle color theme" title="Toggle Light/Dark">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+
+        <a href="https://github.com/rafaosuna/rissly" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm hide-mobile">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+          <span>GitHub</span>
+        </a>
+
+        <a href="#deploy" class="btn btn-primary btn-sm hide-mobile" data-i18n="nav.getStarted">Instalar</a>
+
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#features" data-i18n="nav.features">Funciones</a>
+      <a href="#themes" data-i18n="nav.themes">Temas</a>
+      <a href="#gallery" data-i18n="nav.gallery">Interfaz</a>
+      <a href="#mobile" data-i18n="nav.mobile">Móvil y Atajos</a>
+      <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
+      <a href="https://github.com/rafaosuna/rissly" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-content">
+          <div class="pill-badge">
+            <span class="pulse-dot"></span>
+            <span data-i18n="hero.badge">v0.19.3 · Código abierto AGPL-3.0 · Autoalojado</span>
+          </div>
+
+          <h1 class="hero-title" data-i18n-html="hero.title">
+            Tu lectura RSS, <span class="gradient-text">rápida, privada</span> y a tu manera.
+          </h1>
+
+          <p class="hero-subtitle" data-i18n="hero.subtitle">
+            Rissly es un lector de feeds RSS y Atom moderno y autoalojado. Disfruta de extracción de texto completo, 5 temas visuales, reglas de automatización, multiusuario con Google OAuth y sincronización con apps móviles en un solo contenedor Docker.
+          </p>
+
+          <div class="hero-cta">
+            <a href="#deploy" class="btn btn-primary btn-lg">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="hero.ctaPrimary">Desplegar con Docker</span>
+            </a>
+            <a href="#themes" class="btn btn-secondary btn-lg">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              <span data-i18n="hero.ctaSecondary">Ver capturas y temas</span>
+            </a>
+          </div>
+
+          <div class="hero-highlights">
+            <div class="highlight-chip">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-i18n="hero.pill1">Texto completo automático</span>
+            </div>
+            <div class="highlight-chip">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-i18n="hero.pill2">5 temas · 8 colores de acento</span>
+            </div>
+            <div class="highlight-chip">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-i18n="hero.pill3">Sync móvil (/api/greader.php)</span>
+            </div>
+            <div class="highlight-chip">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-i18n="hero.pill4">SQLite sin configuración</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Interactive Showcase -->
+        <div class="hero-showcase">
+          <div class="showcase-toolbar">
+            <div class="window-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="showcase-url">https://rissly.com</div>
+            <div class="preview-mode-switch" role="group" aria-label="Preview mode">
+              <button type="button" class="mode-pill active" data-hero-img="assets/screenshots/reader-dark.png" data-i18n="hero.darkPreview">Modo Oscuro</button>
+              <button type="button" class="mode-pill" data-hero-img="assets/screenshots/reader-light.png" data-i18n="hero.lightPreview">Modo Claro</button>
+            </div>
+          </div>
+          <div class="showcase-frame">
+            <img id="heroPreviewImg" src="assets/screenshots/reader-dark.png" alt="Rissly Reader Interface" class="lightbox-trigger" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Stats Strip -->
+    <section class="stats-strip">
+      <div class="container stats-grid">
+        <div class="stat-item">
+          <div class="stat-value">5</div>
+          <div class="stat-label" data-i18n="stats.themes">Temas de interfaz y lectura</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">4</div>
+          <div class="stat-label" data-i18n="stats.views">Modos de vista de artículos</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">5</div>
+          <div class="stat-label" data-i18n="stats.langs">Idiomas (ES, EN, DE, IT, 中文)</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">0</div>
+          <div class="stat-label" data-i18n="stats.deps">Bases de datos externas requeridas</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features Bento Grid -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="features.eyebrow">POTENCIA SIN COMPLICACIONES</span>
+          <h2 class="section-title" data-i18n="features.title">Todo lo que necesitas para dominar tus fuentes</h2>
+          <p class="section-desc" data-i18n="features.desc">Inspirado en Google Reader e Inoreader, diseñado desde cero para ser veloz, limpio y 100% tuyo.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-span-2">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+            </div>
+            <h3 data-i18n="features.f1.title">Autodetección RSS & Atom + OPML 2.0</h3>
+            <p data-i18n="features.f1.desc">Pega la URL de cualquier web o blog y Rissly detecta automáticamente su feed RSS o Atom. Importa y exporta todas tus suscripciones y carpetas en segundos con OPML 2.0.</p>
+            <div class="tag-row">
+              <span class="mini-tag">RSS 2.0</span>
+              <span class="mini-tag">Atom</span>
+              <span class="mini-tag">OPML 2.0</span>
+              <span class="mini-tag" data-i18n="features.f1.tag">Refresco programado</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3 data-i18n="features.f2.title">Extracción de texto completo</h3>
+            <p data-i18n="features.f2.desc">¿Un feed solo incluye un breve resumen? Con un clic Rissly extrae el artículo completo y limpio mediante @mozilla/readability directamente en el panel de lectura.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <h3 data-i18n="features.f3.title">Reglas de automatización</h3>
+            <p data-i18n="features.f3.desc">Crea reglas inteligentes por palabras clave, autor o feed para destacar, etiquetar, marcar como leído o guardar para leer más tarde automáticamente.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <h3 data-i18n="features.f4.title">Vistas inteligentes y filtros</h3>
+            <p data-i18n="features.f4.desc">Todos, Sin leer, Destacados, Leer después y Leídos recientemente. Cambia entre 4 vistas (Lista, Revista, Tarjetas, Expandida) y usa el filtro rápido «Solo sin leer».</p>
+          </article>
+
+          <article class="bento-card bento-span-2">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h3 data-i18n="features.f5.title">Multiusuario, Google OAuth 2.0 y Control de Acceso</h3>
+            <p data-i18n="features.f5.desc">Cada cuenta mantiene sus propios estados de lectura, favoritos y «leer después» totalmente aislados. Incluye autenticación local segura (scrypt + sesiones HTTP-only), inicio de sesión con Google y 3 políticas de registro para administradores: Abierto, Con aprobación o Cerrado.</p>
+            <div class="tag-row">
+              <span class="mini-tag">Google OAuth 2.0</span>
+              <span class="mini-tag">scrypt + HTTP-only</span>
+              <span class="mini-tag" data-i18n="features.f5.tag1">Panel Admin</span>
+              <span class="mini-tag" data-i18n="features.f5.tag2">Estados aislados</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </div>
+            <h3 data-i18n="features.f6.title">SQLite integrado sin configuración</h3>
+            <p data-i18n="features.f6.desc">Usa el módulo nativo node:sqlite de Node.js 22.5+. Sin compiladores C++, sin Postgres ni Redis: un único archivo de base de datos fácil de respaldar.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </div>
+            <h3 data-i18n="features.f7.title">Menú de compartir personalizable</h3>
+            <p data-i18n="features.f7.desc">Activa o desactiva individualmente: Copiar enlace, Título y enlace, Compartir del sistema, Email, WhatsApp, Telegram, X, LinkedIn, Reddit y Bluesky.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Themes Showcase -->
+    <section class="section section-alt" id="themes">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="themes.eyebrow">DISEÑO Y PERSONALIZACIÓN</span>
+          <h2 class="section-title" data-i18n="themes.title">5 temas de interfaz y tipografía editorial</h2>
+          <p class="section-desc" data-i18n="themes.desc">Adapta Rissly a tu estilo con modos claro/oscuro, 8 colores de acento, columnas redimensionables, autoguardado instantáneo y 5 temas de lectura.</p>
+        </div>
+
+        <div class="theme-tabs" role="tablist" aria-label="UI Themes">
+          <button type="button" class="theme-tab active" data-theme-img="assets/screenshots/theme-bento.png" data-theme-key="bento" role="tab" aria-selected="true">
+            <span class="theme-dot" style="background: linear-gradient(135deg,#f97316,#fb923c)"></span>
+            Floating Bento &amp; Glass
+          </button>
+          <button type="button" class="theme-tab" data-theme-img="assets/screenshots/theme-editorial.png" data-theme-key="editorial" role="tab" aria-selected="false">
+            <span class="theme-dot" style="background: linear-gradient(135deg,#64748b,#94a3b8)"></span>
+            Editorial Minimal
+          </button>
+          <button type="button" class="theme-tab" data-theme-img="assets/screenshots/theme-magazine.png" data-theme-key="magazine" role="tab" aria-selected="false">
+            <span class="theme-dot" style="background: linear-gradient(135deg,#e11d48,#f43f5e)"></span>
+            Modern Magazine
+          </button>
+          <button type="button" class="theme-tab" data-theme-img="assets/screenshots/theme-swiss.png" data-theme-key="swiss" role="tab" aria-selected="false">
+            <span class="theme-dot" style="background: linear-gradient(135deg,#0ea5e9,#38bdf8)"></span>
+            Compact Pro / Swiss
+          </button>
+          <button type="button" class="theme-tab" data-theme-img="assets/screenshots/reader-dark.png" data-theme-key="classic" role="tab" aria-selected="false">
+            <span class="theme-dot" style="background: linear-gradient(135deg,#1e293b,#f97316)"></span>
+            Classic Dark
+          </button>
+        </div>
+
+        <div class="theme-stage">
+          <div class="theme-preview-card">
+            <img id="themePreviewImg" src="assets/screenshots/theme-bento.png" alt="Rissly Theme Preview" class="lightbox-trigger" />
+            <div class="zoom-hint" data-i18n="common.clickZoom">Haz clic para ampliar</div>
+          </div>
+          <div class="theme-meta">
+            <h3 id="themeTitle">Floating Bento &amp; Glass</h3>
+            <p id="themeDesc" data-i18n="themes.bentoDesc">Tarjetas flotantes con desenfoque sutil, bordes suaves y una jerarquía visual luminosa y contemporánea.</p>
+          </div>
+        </div>
+
+        <!-- Reading & Customization Specs -->
+        <div class="specs-grid">
+          <div class="spec-card">
+            <h4 data-i18n="themes.spec1.title">5 Familias Tipográficas</h4>
+            <p>Modern Sans · Classic Serif · Humanist Sans · Editorial Book · Monospace</p>
+          </div>
+          <div class="spec-card">
+            <h4 data-i18n="themes.spec2.title">5 Temas de Lectura</h4>
+            <p>Default · Warm Sepia · Soft Paper · High Contrast · Night Slate (14px–20px)</p>
+          </div>
+          <div class="spec-card">
+            <h4 data-i18n="themes.spec3.title">Espacio de trabajo flexible</h4>
+            <p data-i18n="themes.spec3.desc">Columnas redimensionables, barra lateral reordenable, ocultar carpetas vacías y autoguardado instantáneo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Product Tour Gallery -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="gallery.eyebrow">RECORRIDO VISUAL</span>
+          <h2 class="section-title" data-i18n="gallery.title">Cada pantalla pensada al detalle</h2>
+          <p class="section-desc" data-i18n="gallery.desc">Explora las pantallas reales de Rissly: gestión segura de suscripciones, ajustes con autoguardado y acceso multiusuario.</p>
+        </div>
+
+        <div class="gallery-grid">
+          <article class="gallery-card">
+            <div class="gallery-img-wrap">
+              <img src="assets/screenshots/subscriptions.png" alt="Subscription Management" class="lightbox-trigger" loading="lazy" />
+            </div>
+            <div class="gallery-body">
+              <h3 data-i18n="gallery.g1.title">Gestor dedicado de suscripciones</h3>
+              <p data-i18n="gallery.g1.desc">Modal independiente de Ajustes con pestañas para Feeds (buscar, estado, renombrar, mover carpeta, refrescar), Carpetas y Importar/Exportar OPML 2.0, protegiendo la barra lateral de borrados accidentales.</p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-img-wrap">
+              <img src="assets/screenshots/settings.png" alt="Rissly Settings" class="lightbox-trigger" loading="lazy" />
+            </div>
+            <div class="gallery-body">
+              <h3 data-i18n="gallery.g2.title">Ajustes con autoguardado instantáneo</h3>
+              <p data-i18n="gallery.g2.desc">Configura intervalos de refresco, interfaz, lectura, reglas de automatización, usuarios, contraseñas de app móvil y menú de compartir. Todo se guarda al instante sin botón de «Guardar».</p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-img-wrap">
+              <img src="assets/screenshots/login.png" alt="Sign In and Register" class="lightbox-trigger" loading="lazy" />
+            </div>
+            <div class="gallery-body">
+              <h3 data-i18n="gallery.g3.title">Acceso moderno y registro controlado</h3>
+              <p data-i18n="gallery.g3.desc">Inicia sesión con usuario/contraseña o Google OAuth 2.0. El primer usuario obtiene rol de administrador y puede aprobar solicitudes de acceso o gestionar cuentas directamente.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Sync & Keyboard Shortcuts -->
+    <section class="section section-alt" id="mobile">
+      <div class="container split-grid">
+        <div class="panel-card">
+          <div class="panel-badge">Google Reader / FreshRSS API</div>
+          <h3 data-i18n="mobile.title">Sincronización con apps móviles</h3>
+          <p data-i18n="mobile.desc">Conecta tus clientes RSS favoritos en iOS y Android usando el endpoint estándar integrado en Rissly:</p>
+
+          <div class="endpoint-box">
+            <code>https://tu-dominio.com/api/greader.php</code>
+            <button type="button" class="copy-btn" data-copy="https://tu-dominio.com/api/greader.php" data-i18n="common.copy">Copiar</button>
+          </div>
+
+          <ul class="check-list">
+            <li data-i18n="mobile.step1">Elige tipo de servidor <strong>FreshRSS</strong> o <strong>Google Reader</strong> en tu app.</li>
+            <li data-i18n="mobile.step2">Introduce tu usuario (o email) y contraseña, o crea una <strong>Contraseña de App Móvil</strong> en Ajustes → Usuarios si usas Google OAuth.</li>
+            <li data-i18n="mobile.step3">Compatible con <strong>Reeder</strong>, <strong>NetNewsWire</strong>, <strong>Agr Reader</strong>, <strong>FeedMe</strong> y <strong>ReadYou</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-badge" data-i18n="shortcuts.badge">Productividad</div>
+          <h3 data-i18n="shortcuts.title">Atajos de teclado</h3>
+          <p data-i18n="shortcuts.desc">Navega, lee, destaca y guarda artículos sin soltar el teclado:</p>
+
+          <div class="shortcuts-grid">
+            <div class="shortcut-row"><div class="keys"><kbd>j</kbd> / <kbd>k</kbd></div><span data-i18n="shortcuts.jk">Artículo siguiente / anterior</span></div>
+            <div class="shortcut-row"><div class="keys"><kbd>m</kbd></div><span data-i18n="shortcuts.m">Alternar Leído / Sin leer</span></div>
+            <div class="shortcut-row"><div class="keys"><kbd>s</kbd></div><span data-i18n="shortcuts.s">Alternar Destacado</span></div>
+            <div class="shortcut-row"><div class="keys"><kbd>b</kbd></div><span data-i18n="shortcuts.b">Guardar en Leer después</span></div>
+            <div class="shortcut-row"><div class="keys"><kbd>o</kbd> / <kbd>v</kbd></div><span data-i18n="shortcuts.ov">Abrir artículo original</span></div>
+            <div class="shortcut-row"><div class="keys"><kbd>r</kbd></div><span data-i18n="shortcuts.r">Refrescar todos los feeds</span></div>
+            <div class="shortcut-row"><div class="keys"><kbd>/</kbd></div><span data-i18n="shortcuts.slash">Enfocar búsqueda instantánea</span></div>
+            <div class="shortcut-row"><div class="keys"><kbd>?</kbd></div><span data-i18n="shortcuts.q">Abrir lista de atajos</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Self-Hosting & Deployment -->
+    <section class="section" id="deploy">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="deploy.eyebrow">AUTOALOJAMIENTO EN MINUTOS</span>
+          <h2 class="section-title" data-i18n="deploy.title">Despliega Rissly en tu servidor o VPS</h2>
+          <p class="section-desc" data-i18n="deploy.desc">Imágenes multi-arquitectura (linux/amd64 y linux/arm64) listas en GitHub Container Registry, o ejecución nativa con Node.js 22.5+ / 24 LTS.</p>
+        </div>
+
+        <div class="deploy-box">
+          <div class="deploy-tabs" role="tablist">
+            <button type="button" class="deploy-tab active" data-deploy="compose">Docker Compose</button>
+            <button type="button" class="deploy-tab" data-deploy="docker">Docker CLI</button>
+            <button type="button" class="deploy-tab" data-deploy="native">Node.js (Native)</button>
+            <button type="button" class="deploy-tab" data-deploy="env" data-i18n="deploy.envTab">Variables de entorno</button>
+          </div>
+
+          <div class="deploy-panel active" id="deploy-compose">
+            <div class="code-header">
+              <span>docker-compose.yml</span>
+              <button type="button" class="copy-btn" data-copy-target="code-compose" data-i18n="common.copy">Copiar</button>
+            </div>
+            <pre><code id="code-compose">services:
+  rissly:
+    image: ghcr.io/rafaosuna/rissly:latest
+    container_name: rissly
+    ports:
+      - "3000:3000"
+    volumes:
+      - rissly_data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - RISSLY_DB_PATH=/app/data/rissly.db
+      # Optional: Google OAuth 2.0
+      # - GOOGLE_CLIENT_ID=your_client_id
+      # - GOOGLE_CLIENT_SECRET=your_client_secret
+      # - GOOGLE_REDIRECT_URI=https://your-domain.com/api/auth/google/callback
+    restart: unless-stopped
+
+volumes:
+  rissly_data:</code></pre>
+          </div>
+
+          <div class="deploy-panel" id="deploy-docker">
+            <div class="code-header">
+              <span>Docker CLI</span>
+              <button type="button" class="copy-btn" data-copy-target="code-docker" data-i18n="common.copy">Copiar</button>
+            </div>
+            <pre><code id="code-docker">docker run -d \
+  --name rissly \
+  -p 3000:3000 \
+  -v rissly_data:/app/data \
+  -e RISSLY_DB_PATH=/app/data/rissly.db \
+  --restart unless-stopped \
+  ghcr.io/rafaosuna/rissly:latest</code></pre>
+          </div>
+
+          <div class="deploy-panel" id="deploy-native">
+            <div class="code-header">
+              <span>Node.js 22.5+ / 24 LTS</span>
+              <button type="button" class="copy-btn" data-copy-target="code-native" data-i18n="common.copy">Copiar</button>
+            </div>
+            <pre><code id="code-native">git clone https://github.com/rafaosuna/rissly.git
+cd rissly
+npm install
+npm run build
+npm start</code></pre>
+          </div>
+
+          <div class="deploy-panel" id="deploy-env">
+            <div class="env-table-wrap">
+              <table class="env-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="deploy.thVar">Variable</th>
+                    <th data-i18n="deploy.thDef">Por defecto</th>
+                    <th data-i18n="deploy.thDesc">Descripción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>PORT</code></td><td><code>3000</code></td><td data-i18n="deploy.envPort">Puerto HTTP del servidor</td></tr>
+                  <tr><td><code>HOST</code></td><td><code>0.0.0.0</code></td><td data-i18n="deploy.envHost">Interfaz de red a escuchar</td></tr>
+                  <tr><td><code>RISSLY_DB_PATH</code></td><td><code>./data/rissly.db</code></td><td data-i18n="deploy.envDb">Ruta al archivo SQLite</td></tr>
+                  <tr><td><code>GOOGLE_CLIENT_ID</code></td><td><em>optional</em></td><td data-i18n="deploy.envGid">ID de cliente Google OAuth 2.0</td></tr>
+                  <tr><td><code>GOOGLE_CLIENT_SECRET</code></td><td><em>optional</em></td><td data-i18n="deploy.envGsec">Secreto de cliente Google OAuth 2.0</td></tr>
+                  <tr><td><code>GOOGLE_REDIRECT_URI</code></td><td><em>auto</em></td><td data-i18n="deploy.envGuri">URL de callback OAuth personalizada</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="section section-alt" id="faq">
+      <div class="container faq-container">
+        <div class="section-header">
+          <span class="section-eyebrow">FAQ</span>
+          <h2 class="section-title" data-i18n="faq.title">Preguntas frecuentes</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary data-i18n="faq.q1">¿Necesito configurar una base de datos externa como PostgreSQL o Redis?</summary>
+            <p data-i18n="faq.a1">No. Rissly utiliza el módulo nativo node:sqlite incluido en Node.js 22.5+, sin dependencias externas ni compiladores C++. Todo se almacena en un único archivo SQLite persistente.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq.q2">¿Puedo compartir mi instancia de Rissly con familia o equipo?</summary>
+            <p data-i18n="faq.a2">Sí. Cada usuario tiene sus propios artículos leídos, destacados y «leer después» totalmente aislados. Como administrador puedes elegir entre registro Abierto, Con aprobación (con solicitudes pendientes) o Cerrado.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq.q3">¿Cómo sincronizo Rissly con mi móvil?</summary>
+            <p data-i18n="faq.a3">Rissly expone la API estándar /api/greader.php compatible con apps como Reeder, NetNewsWire, Agr Reader, FeedMe y ReadYou. Si inicias sesión con Google, puedes generar una Contraseña de App Móvil desde Ajustes → Usuarios.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq.q4">¿Qué licencia utiliza Rissly?</summary>
+            <p data-i18n="faq.a4">Rissly es software libre bajo licencia GNU Affero General Public License v3.0 (AGPL-3.0). Puedes usarlo, autoalojarlo, modificarlo y redistribuirlo libremente manteniendo los avisos de copyright y la misma licencia.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="brand">
+          <img src="assets/logo.svg" alt="Rissly Logo" class="brand-logo" width="32" height="32" />
+          <span class="brand-name">Rissly</span>
+        </div>
+        <p data-i18n="footer.tagline">Lector RSS y Atom moderno, rápido y autoalojado.</p>
+        <p class="footer-copy">© 2026 Rafa Osuna · AGPL-3.0 · <a href="https://rissly.com">rissly.com</a></p>
+      </div>
+
+      <div class="footer-links">
+        <div>
+          <h4 data-i18n="footer.product">Producto</h4>
+          <a href="#features" data-i18n="nav.features">Funciones</a>
+          <a href="#themes" data-i18n="nav.themes">Temas</a>
+          <a href="#gallery" data-i18n="nav.gallery">Interfaz</a>
+          <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
+        </div>
+        <div>
+          <h4 data-i18n="footer.resources">Recursos</h4>
+          <a href="https://github.com/rafaosuna/rissly" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/rafaosuna/rissly/pkgs/container/rissly" target="_blank" rel="noopener noreferrer">Docker (GHCR)</a>
+          <a href="#mobile" data-i18n="nav.mobile">Móvil y Atajos</a>
+          <a href="#faq">FAQ</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">×</button>
+    <img id="lightboxImg" src="" alt="Screenshot preview" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
