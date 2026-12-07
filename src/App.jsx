@@ -406,6 +406,13 @@ export default function App() {
     [overview.settings, loadOverview, handleFetchFull]
   );
 
+  const handleCloseReader = useCallback(() => {
+    setSelectedArticle(null);
+    if (unreadOnly || (selection.type === 'view' && selection.id === 'unread')) {
+      setArticles((prev) => prev.filter((a) => !a.is_read));
+    }
+  }, [unreadOnly, selection]);
+
   const handleToggleRead = useCallback(
     async (article) => {
       const next = !article.is_read;
@@ -879,7 +886,7 @@ export default function App() {
                 readerTheme={readerTheme}
                 fontSize={readerFontSize}
                 shareOptions={shareOptions}
-                onClose={() => setSelectedArticle(null)}
+                onClose={handleCloseReader}
                 onToggleRead={handleToggleRead}
                 onToggleStar={handleToggleStar}
                 onToggleReadLater={handleToggleReadLater}
