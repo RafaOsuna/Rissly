@@ -39,26 +39,28 @@
 ## Features
 
 - **RSS & Atom Support + Auto-Discovery**: Paste any website URL and Rissly automatically detects its RSS/Atom feed.
-- **Access Control & User Management**:
-  - Local registration & sign-in (`scrypt` password hashing + HTTP-only sessions).
-  - **Google OAuth 2.0** sign-in (*Continue with Google*).
-  - First registered user automatically receives **Administrator** privileges (`admin`) with access to the registered users list in **Settings → Users**.
+- **Access Control & Multi-User Support**:
+  - Local registration & sign-in (`scrypt` password hashing + HTTP-only sessions) and **Google OAuth 2.0** (*Continue with Google*).
+  - **Per-User Article States**: Read, starred, and read-later states are isolated per user so each account keeps its own independent unread articles and counts.
+  - **3 Registration Policies** (in **Settings → Users**): *Open*, *Approval required* (visitors submit access requests with per-IP rate limiting and pending cap), and *Closed* (existing users only).
+  - First registered user automatically receives **Administrator** privileges (`admin`) with live user & pending counters in the sidebar header, direct user creation, and request approval/rejection controls.
   - Users can update their email, password, and dedicated **Mobile Sync App Password**.
 - **Smart Views & Reading Workflows**:
-  - Smart Views: *All Articles* (shows unread count when *Unread only* is active), *Unread*, *Starred*, *Read Later*, *Recently Read*.
-  - Default **Unread only** filter on the main page (toggleable anytime).
+  - Smart Views: *All Articles*, *Unread*, *Starred*, *Read Later*, *Recently Read*.
+  - Clear **Show all | Unread only** segmented filter in the top bar (immediately hides read articles from the central stream when *Unread only* is active).
   - 4 View Modes: *List*, *Magazine*, *Cards*, *Expanded*.
-  - **Full-Text Extraction** (`@mozilla/readability`) to read full articles without leaving the app.
+  - **Automatic Full-Text Extraction** (`@mozilla/readability`) for short RSS teasers, **Next Unread** navigation across feeds and categories, and a bottom **Mark all as read** button in the article list.
+  - **Automatic & On-Demand Refresh**: Periodic refresh at the configured interval (**Settings → General**), plus category-level, single-feed, and full refresh buttons with a live progress counter.
   - **Automation Rules** (automatically star, tag, mark as read, or save for later based on keywords, author, or feed).
   - **Customizable Share Menu**: Copy link, Copy title & link, System share, Email, WhatsApp, Telegram, X / Twitter, LinkedIn, Reddit, and Bluesky (individually toggleable in **Settings → General**).
   - Instant search, sort order, and keyboard shortcuts (`j`/`k`, `m`, `s`, `b`, `o`/`v`, `r`, `/`, `?`).
 - **Dedicated Subscription Management**:
-  - Clean management modal outside Settings with separate tabs for **Feeds** (search, status, rename, move folder, refresh, unsubscribe), **Folders** (create, rename, delete, feed counts), and **Import / Export** (OPML 2.0).
-- **Rich Customization & Resizable Layout**:
-  - **Resizable Columns**: Drag the vertical dividers on both the left sidebar and the right reading pane to adjust widths freely.
-  - **Top Bar Reading Pane Toggle**: Show or hide the right-hand reading pane with one click (or set the default in **Settings → Interface**).
-  - **Customizable Left Sidebar**: Show/hide and reorder sidebar sections (*All Articles*, *Unread*, *Starred*, *Read Later*, *Recently Read*, *Subscriptions*, *Tags*), plus collapsible *Tags* and option to hide empty folders/feeds.
-  - **Interface**: Light & Dark themes + **8 Accent Colors** (*Orange*, *Blue*, *Emerald*, *Violet*, *Rose*, *Teal*, *Indigo*, *Amber*).
+  - Clean management modal outside Settings with separate tabs for **Feeds** (search, status, rename, move folder, refresh, unsubscribe), **Folders** (create, rename, delete, feed counts), and **Import / Export** (OPML 2.0) — keeping the left sidebar safe from accidental deletions.
+- **Rich Customization, Themes & Instant Auto-Save**:
+  - **5 UI Themes**: *Floating Bento & Glass*, *Editorial Minimal*, *Modern Magazine*, *Compact Pro / Swiss*, and *Classic*, plus Light & Dark modes and **8 Accent Colors**.
+  - **Instant Auto-Save**: Every General, Interface, and Reading option saves automatically on change.
+  - **Resizable Columns & Reading Pane Toggle**: Drag the vertical dividers on both the left sidebar and the right reading pane, or toggle the right reading pane from the top bar.
+  - **Customizable Left Sidebar**: Show/hide and reorder sidebar sections, plus collapsible *Tags* and option to hide empty folders/feeds.
   - **Reading**: **5 Font Families** (*Modern Sans*, *Classic Serif*, *Humanist Sans*, *Editorial Book*, *Monospace*), **5 Reading Themes** (*Default*, *Warm Sepia*, *Soft Paper*, *High Contrast*, *Night Slate*), and **Font Size** (`14px`–`20px`).
 - **5 Interface Languages**: **English**, **Español**, **Deutsch**, **Italiano**, and **中文** (selectable in **Settings → General**).
 - **Mobile App Sync**: Standard sync API (`/api/greader.php`) compatible with popular iOS and Android RSS readers.
@@ -118,6 +120,19 @@ docker build -t rissly .
 docker run -d -p 3000:3000 -v rissly_data:/app/data --name rissly rissly
 ```
 
+### Environment Variables
+
+Pass these in `docker-compose.yml` (`environment:`) or in a local `.env` file (see `.env.example`):
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `PORT` | `3000` | HTTP server port |
+| `HOST` | `0.0.0.0` | Network interface to bind |
+| `RISSLY_DB_PATH` | `./data/rissly.db` | Path to the SQLite database file |
+| `GOOGLE_CLIENT_ID` | *(optional)* | Google OAuth 2.0 Client ID for "Continue with Google" |
+| `GOOGLE_CLIENT_SECRET` | *(optional)* | Google OAuth 2.0 Client Secret |
+| `GOOGLE_REDIRECT_URI` | *(auto)* | Optional override for Google OAuth callback URL |
+
 ---
 
 ### Option 3: Native Installation (Windows, macOS & Linux)
@@ -176,33 +191,6 @@ Rissly includes a standard sync API (`/api/greader.php`) so you can sync your su
 1. In your mobile app, select **FreshRSS** or **Google Reader** server type.
 2. Enter Server URL: `http://<your-server>:3000/api/greader.php`
 3. Enter your Rissly username (or email) and password — or set a dedicated **App Password** in **Settings → Users** if you signed in with Google.
-
----
-
-## Development & Tests
-
-Run both the Express backend (port `3000`) and Vite hot-reload frontend (port `5173`):
-```bash
-npm run dev
-```
-
-Run the backend & API test suite:
-```bash
-npm test
-```
-
-## Environment Variables
-
-Rissly automatically loads a local `.env` file if present (see `.env.example`).
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `PORT` | `3000` | HTTP server port |
-| `HOST` | `0.0.0.0` | Network interface to bind |
-| `RISSLY_DB_PATH` | `./data/rissly.db` | Path to the SQLite database file |
-| `GOOGLE_CLIENT_ID` | *(optional)* | Google OAuth 2.0 Client ID for "Continue with Google" |
-| `GOOGLE_CLIENT_SECRET` | *(optional)* | Google OAuth 2.0 Client Secret |
-| `GOOGLE_REDIRECT_URI` | *(auto)* | Optional override for Google OAuth callback URL |
 
 ---
 
