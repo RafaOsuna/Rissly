@@ -366,14 +366,17 @@ export default function App() {
     setFetchingFull(true);
     try {
       const res = await api.fetchFullArticle(article.id);
-      const updated = {
-        ...article,
-        full_content: res.full_content,
-        reading_time: res.reading_time,
-      };
-      setSelectedArticle((prev) => (prev?.id === article.id ? updated : prev));
+      setSelectedArticle((prev) =>
+        prev?.id === article.id
+          ? { ...prev, full_content: res.full_content, reading_time: res.reading_time }
+          : prev
+      );
       setArticles((prev) =>
-        prev.map((a) => (a.id === article.id ? updated : a))
+        prev.map((a) =>
+          a.id === article.id
+            ? { ...a, full_content: res.full_content, reading_time: res.reading_time }
+            : a
+        )
       );
     } catch (err) {
       if (!silent) alert(err.message);
