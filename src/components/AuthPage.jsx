@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
-import { Lock, User, Mail, ShieldCheck, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Lock, User, Mail, ShieldCheck, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import RisslyLogo from './RisslyLogo.jsx';
 import { api } from '../api/client.js';
 import { useI18n, SUPPORTED_LANGUAGES } from '../i18n/index.jsx';
 
-export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
+export default function AuthPage({
+  hasUsers,
+  googleEnabled,
+  registrationOpen = true,
+  onAuthenticated,
+}) {
   const { lang, setLang, t } = useI18n();
   const [mode, setMode] = useState(hasUsers ? 'login' : 'register');
   const [username, setUsername] = useState('');
@@ -12,17 +17,36 @@ export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [pendingMsg, setPendingMsg] = useState('');
   const [googleNotice, setGoogleNotice] = useState(false);
+
+  const isClosedRegistration = hasUsers && !registrationOpen;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('auth_pending') === '1') {
+      setPendingMsg(t('auth.requestSubmitted'));
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [t]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setPendingMsg('');
     try {
       const res =
         mode === 'register'
           ? await api.register({ username, email, password })
           : await api.login({ username, password });
+      if (res?.pending) {
+        setPendingMsg(t('auth.requestSubmitted'));
+        setUsername('');
+        setEmail('');
+        setPassword('');
+        return;
+      }
       onAuthenticated(res.user);
     } catch (err) {
       setError(err.message);
@@ -64,6 +88,7 @@ export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
             onClick={() => {
               setMode('login');
               setError('');
+              setPendingMsg('');
             }}
             className={`py-2 rounded-lg transition cursor-pointer ${
               mode === 'login'
@@ -78,6 +103,7 @@ export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
             onClick={() => {
               setMode('register');
               setError('');
+              setPendingMsg('');
             }}
             className={`py-2 rounded-lg transition cursor-pointer ${
               mode === 'register'
@@ -85,7 +111,7 @@ export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            {t('auth.register')}
+            {isClosedRegistration ? t('auth.requestAccess') : t('auth.register')}
           </button>
         </div>
 
@@ -93,6 +119,13 @@ export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
           <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/70 text-xs text-amber-800 dark:text-amber-300">
             <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
             <span>{t('auth.firstUserAdmin')}</span>
+          </div>
+        )}
+
+        {isClosedRegistration && mode === 'register' && !pendingMsg && (
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/70 text-xs text-amber-800 dark:text-amber-300">
+            <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+            <span>{t('auth.registrationApprovalRequired')}</span>
           </div>
         )}
 
@@ -152,6 +185,13 @@ export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
             </div>
           </div>
 
+          {pendingMsg && (
+            <div className="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{pendingMsg}</span>
+            </div>
+          )}
+
           {error && (
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs text-rose-600 dark:text-rose-400">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -167,7 +207,9 @@ export default function AuthPage({ hasUsers, googleEnabled, onAuthenticated }) {
             {loading
               ? t('auth.submitting')
               : mode === 'register'
-                ? t('auth.createAccount')
+                ? isClosedRegistration
+                  ? t('auth.submitRequest')
+                  : t('auth.createAccount')
                 : t('auth.signIn')}
           </button>
         </form>

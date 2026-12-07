@@ -88,6 +88,7 @@ export function getUserFromRequest(db, req) {
     db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
     return null;
   }
+  if (row.status && row.status !== 'active') return null;
   return sanitizeUser(row);
 }
 
@@ -108,6 +109,15 @@ function isGoogleConfigured() {
   );
 }
 
+function isPublicRegistrationOpen(db) {
+  const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get();
+  if ((countRow?.cnt || 0) === 0) return true;
+  const row = db
+    .prepare("SELECT value FROM settings WHERE key = 'allow_public_registration'")
+    .get();
+  return row ? row.value !== 'false' : true;
+}
+
 export function createAuthRouter(db) {
   const router = express.Router();
 
@@ -118,6 +128,7 @@ export function createAuthRouter(db) {
       user,
       hasUsers: (countRow?.cnt || 0) > 0,
       googleEnabled: isGoogleConfigured(),
+      registrationOpen: isPublicRegistrationOpen(db),
     });
   });
 
@@ -145,19 +156,28 @@ export function createAuthRouter(db) {
     }
 
     const userCount = db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
+    const registrationOpen = isPublicRegistrationOpen(db);
     const role = userCount === 0 ? 'admin' : 'user';
+    const status = userCount === 0 || registrationOpen ? 'active' : 'pending';
     const passwordHash = hashPassword(password);
 
     const result = db
       .prepare(
-        `INSERT INTO users (username, email, password_hash, role, provider)
-         VALUES (?, ?, ?, ?, 'local')`
+        `INSERT INTO users (username, email, password_hash, role, status, provider)
+         VALUES (?, ?, ?, ?, ?, 'local')`
       )
-      .run(username, email, passwordHash, role);
+      .run(username, email, passwordHash, role, status);
 
     const user = sanitizeUser(
       db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid)
     );
+    if (status === 'pending') {
+      return res.status(202).json({
+        pending: true,
+        user,
+        message: 'Registration request submitted and pending administrator approval',
+      });
+    }
     const { token } = createSession(db, user.id);
     setSessionCookie(res, token);
     res.status(201).json({ user });
@@ -183,6 +203,11 @@ export function createAuthRouter(db) {
 
     if (!row || !verifyPassword(password, row.password_hash)) {
       return res.status(401).json({ error: 'Invalid username or password' });
+    }
+    if (row.status && row.status !== 'active') {
+      return res
+        .status(403)
+        .json({ error: 'Your account is pending administrator approval' });
     }
 
     const { token } = createSession(db, row.id);
@@ -323,7 +348,9 @@ export function createAuthRouter(db) {
       if (!user) {
         const userCount =
           db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
+        const registrationOpen = isPublicRegistrationOpen(db);
         const role = userCount === 0 ? 'admin' : 'user';
+        const status = userCount === 0 || registrationOpen ? 'active' : 'pending';
         let baseName = (profile.name || profile.email.split('@')[0] || 'user')
           .replace(/\s+/g, '_')
           .slice(0, 24);
@@ -339,19 +366,24 @@ export function createAuthRouter(db) {
 
         const result = db
           .prepare(
-            `INSERT INTO users (username, email, role, provider, google_id, avatar_url)
-             VALUES (?, ?, ?, 'google', ?, ?)`
+            `INSERT INTO users (username, email, role, status, provider, google_id, avatar_url)
+             VALUES (?, ?, ?, ?, 'google', ?, ?)`
           )
           .run(
             candidate,
             profile.email,
             role,
+            status,
             String(profile.id || ''),
             profile.picture || ''
           );
         user = db
           .prepare('SELECT * FROM users WHERE id = ?')
           .get(result.lastInsertRowid);
+      }
+
+      if (user.status && user.status !== 'active') {
+        return res.redirect('/?auth_pending=1');
       }
 
       const { token } = createSession(db, user.id);

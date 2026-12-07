@@ -207,6 +207,15 @@ export default {
     revokeAdmin: 'Quitar Admin',
     deleteUserConfirm: '¿Eliminar permanentemente al usuario "{name}"?',
     youBadge: 'tú',
+    allowPublicRegistration: 'Permitir registro público',
+    allowPublicRegistrationHint:
+      'Si se desactiva, solo el administrador podrá crear usuarios o aprobar las solicitudes de alta.',
+    createUserBtn: 'Nuevo usuario',
+    createUserSubmit: 'Crear usuario',
+    statusCol: 'Estado',
+    statusActive: 'Activo',
+    statusPending: 'Pendiente',
+    approveUser: 'Aprobar',
     editProfileTitle: 'Cambiar correo y contraseña',
     currentPasswordLabel: 'Contraseña actual',
     newPasswordLabel: 'Nueva contraseña',
@@ -260,6 +269,12 @@ export default {
     submitting: 'Un momento...',
     firstUserAdmin: '¡Eres el primer usuario! Tu cuenta recibirá automáticamente permisos de Administrador.',
     or: 'o',
+    requestAccess: 'Solicitar alta',
+    submitRequest: 'Enviar solicitud',
+    registrationApprovalRequired:
+      'El registro público está desactivado. Envía tu solicitud y el administrador revisará tu alta.',
+    requestSubmitted:
+      'Solicitud de alta enviada. Podrás iniciar sesión en cuanto el administrador la apruebe.',
     continueWithGoogle: 'Continuar con Google',
     googleNotConfigured: 'El acceso con Google aún no está configurado en este servidor. Configura las variables GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET para activarlo.',
   },

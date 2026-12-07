@@ -16,6 +16,7 @@ export default function App() {
     user: null,
     hasUsers: true,
     googleEnabled: false,
+    registrationOpen: true,
   });
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [overview, setOverview] = useState({
@@ -288,6 +289,7 @@ export default function App() {
           user: res.user || null,
           hasUsers: res.hasUsers,
           googleEnabled: res.googleEnabled,
+          registrationOpen: res.registrationOpen !== false,
         });
       })
       .catch(() => {
@@ -709,7 +711,12 @@ export default function App() {
     await api.logout();
     setActiveModal(null);
     setSelectedArticle(null);
-    setAuthState((prev) => ({ ...prev, user: null, hasUsers: true }));
+    setAuthState((prev) => ({
+      ...prev,
+      user: null,
+      hasUsers: true,
+      registrationOpen: overview.settings?.allow_public_registration !== 'false',
+    }));
   };
 
   if (authState.loading) {
@@ -725,6 +732,7 @@ export default function App() {
       <AuthPage
         hasUsers={authState.hasUsers}
         googleEnabled={authState.googleEnabled}
+        registrationOpen={authState.registrationOpen}
         onAuthenticated={(user) =>
           setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
         }

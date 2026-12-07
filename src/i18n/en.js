@@ -207,6 +207,15 @@ export default {
     revokeAdmin: 'Revoke Admin',
     deleteUserConfirm: 'Delete user "{name}" permanently?',
     youBadge: 'you',
+    allowPublicRegistration: 'Allow public registration',
+    allowPublicRegistrationHint:
+      'When disabled, new users must be created by an admin or approved from registration requests.',
+    createUserBtn: 'New user',
+    createUserSubmit: 'Create user',
+    statusCol: 'Status',
+    statusActive: 'Active',
+    statusPending: 'Pending',
+    approveUser: 'Approve',
     editProfileTitle: 'Update Email & Password',
     currentPasswordLabel: 'Current Password',
     newPasswordLabel: 'New Password',
@@ -260,6 +269,12 @@ export default {
     submitting: 'Please wait...',
     firstUserAdmin: 'You are the first user! Your account will automatically be granted Administrator privileges.',
     or: 'or',
+    requestAccess: 'Request access',
+    submitRequest: 'Submit request',
+    registrationApprovalRequired:
+      'Public registration is disabled. Submit a request and an administrator will review your account.',
+    requestSubmitted:
+      'Your access request has been submitted. You can sign in once an administrator approves it.',
     continueWithGoogle: 'Continue with Google',
     googleNotConfigured: 'Google Sign-In is not configured on this server yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables to enable it.',
   },

@@ -1,5 +1,5 @@
 import express from 'express';
-import { createAuthRouter, requireAuth } from './auth.js';
+import { createAuthRouter, requireAuth, hashPassword } from './auth.js';
 import {
   discoverAndParseFeed,
   refreshFeed,
@@ -29,14 +29,59 @@ export function createApiRouter(db) {
     }
     const users = db
       .prepare(
-        `SELECT id, username, email, role, provider, avatar_url, created_at
-         FROM users ORDER BY id ASC`
+        `SELECT id, username, email, role, status, provider, avatar_url, created_at
+         FROM users
+         ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, id ASC`
       )
       .all();
     res.json({ users });
   });
 
-  // Admin: update a user's role or email
+  // Admin: create a new active user directly
+  router.post('/users', (req, res) => {
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    const username = (req.body?.username || '').trim();
+    const email = (req.body?.email || '').trim();
+    const password = String(req.body?.password || '');
+    const role = req.body?.role === 'admin' ? 'admin' : 'user';
+
+    if (username.length < 3) {
+      return res
+        .status(400)
+        .json({ error: 'Username must be at least 3 characters' });
+    }
+    if (password.length < 6) {
+      return res
+        .status(400)
+        .json({ error: 'Password must be at least 6 characters' });
+    }
+
+    const existing = db
+      .prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE')
+      .get(username);
+    if (existing) {
+      return res.status(409).json({ error: 'Username already taken' });
+    }
+
+    const passwordHash = hashPassword(password);
+    const result = db
+      .prepare(
+        `INSERT INTO users (username, email, password_hash, role, status, provider)
+         VALUES (?, ?, ?, ?, 'active', 'local')`
+      )
+      .run(username, email, passwordHash, role);
+
+    const created = db
+      .prepare(
+        'SELECT id, username, email, role, status, provider, avatar_url, created_at FROM users WHERE id = ?'
+      )
+      .get(result.lastInsertRowid);
+    res.status(201).json({ user: created });
+  });
+
+  // Admin: update a user's role, status, or email
   router.patch('/users/:id', (req, res) => {
     if (req.user?.role !== 'admin') {
       return res.status(403).json({ error: 'Admin access required' });
@@ -49,10 +94,20 @@ export function createApiRouter(db) {
       req.body?.role === 'admin' || req.body?.role === 'user'
         ? req.body.role
         : target.role;
+    const nextStatus =
+      req.body?.status === 'active' || req.body?.status === 'pending'
+        ? req.body.status
+        : target.status || 'active';
+
     if (targetId === req.user.id && nextRole !== 'admin') {
       return res
         .status(400)
         .json({ error: 'You cannot remove your own admin privileges' });
+    }
+    if (targetId === req.user.id && nextStatus !== 'active') {
+      return res
+        .status(400)
+        .json({ error: 'You cannot deactivate your own account' });
     }
 
     const nextEmail =
@@ -60,15 +115,16 @@ export function createApiRouter(db) {
         ? String(req.body.email).trim()
         : target.email;
 
-    db.prepare('UPDATE users SET role = ?, email = ? WHERE id = ?').run(
+    db.prepare('UPDATE users SET role = ?, status = ?, email = ? WHERE id = ?').run(
       nextRole,
+      nextStatus,
       nextEmail,
       targetId
     );
 
     const updated = db
       .prepare(
-        'SELECT id, username, email, role, provider, avatar_url, created_at FROM users WHERE id = ?'
+        'SELECT id, username, email, role, status, provider, avatar_url, created_at FROM users WHERE id = ?'
       )
       .get(targetId);
     res.json({ user: updated });
@@ -706,6 +762,12 @@ export function createApiRouter(db) {
 
   router.patch('/settings', (req, res) => {
     const updates = req.body || {};
+    if (
+      Object.prototype.hasOwnProperty.call(updates, 'allow_public_registration') &&
+      req.user?.role !== 'admin'
+    ) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
     const upsert = db.prepare(
       'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
     );

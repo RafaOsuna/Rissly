@@ -184,7 +184,7 @@ export function createGreaderRouter(db) {
     const validApi =
       user && user.api_password_hash && verifyPassword(passwd, user.api_password_hash);
 
-    if (!user || (!validLocal && !validApi)) {
+    if (!user || (!validLocal && !validApi) || (user.status && user.status !== 'active')) {
       return res.status(403).type('text/plain').send('Error=BadAuthentication');
     }
 

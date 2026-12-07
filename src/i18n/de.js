@@ -207,6 +207,15 @@ export default {
     revokeAdmin: 'Admin entziehen',
     deleteUserConfirm: 'Benutzer "{name}" dauerhaft löschen?',
     youBadge: 'du',
+    allowPublicRegistration: 'Öffentliche Registrierung erlauben',
+    allowPublicRegistrationHint:
+      'Wenn deaktiviert, müssen neue Benutzer vom Administrator erstellt oder genehmigt werden.',
+    createUserBtn: 'Neuer Benutzer',
+    createUserSubmit: 'Benutzer erstellen',
+    statusCol: 'Status',
+    statusActive: 'Aktiv',
+    statusPending: 'Ausstehend',
+    approveUser: 'Genehmigen',
     editProfileTitle: 'E-Mail & Passwort ändern',
     currentPasswordLabel: 'Aktuelles Passwort',
     newPasswordLabel: 'Neues Passwort',
@@ -260,6 +269,12 @@ export default {
     submitting: 'Bitte warten...',
     firstUserAdmin: 'Sie sind der erste Benutzer! Ihr Konto erhält automatisch Administratorrechte.',
     or: 'oder',
+    requestAccess: 'Zugang anfragen',
+    submitRequest: 'Anfrage senden',
+    registrationApprovalRequired:
+      'Die öffentliche Registrierung ist deaktiviert. Sende eine Anfrage zur Genehmigung durch einen Administrator.',
+    requestSubmitted:
+      'Deine Anfrage wurde gesendet. Du kannst dich anmelden, sobald ein Administrator sie genehmigt.',
     continueWithGoogle: 'Mit Google fortfahren',
     googleNotConfigured: 'Google-Anmeldung ist auf diesem Server noch nicht konfiguriert (GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET setzen).',
   },

@@ -140,6 +140,7 @@ function initSchema(db) {
       provider TEXT NOT NULL DEFAULT 'local',
       google_id TEXT DEFAULT '',
       avatar_url TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'active',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -151,10 +152,13 @@ function initSchema(db) {
     );
   `);
 
-  // Safe migration for api_password_hash on existing databases
+  // Safe migration for api_password_hash and status on existing databases
   const userCols = db.prepare('PRAGMA table_info(users)').all();
   if (!userCols.some((c) => c.name === 'api_password_hash')) {
     db.exec("ALTER TABLE users ADD COLUMN api_password_hash TEXT DEFAULT ''");
+  }
+  if (!userCols.some((c) => c.name === 'status')) {
+    db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
   }
 }
 
@@ -171,6 +175,7 @@ function seedDefaults(db) {
     hide_empty: 'false',
     show_reading_pane: 'true',
     mark_read_on_open: 'true',
+    allow_public_registration: 'true',
   };
 
   const insertSetting = db.prepare(

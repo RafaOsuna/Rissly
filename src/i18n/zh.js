@@ -207,6 +207,15 @@ export default {
     revokeAdmin: '取消管理员',
     deleteUserConfirm: '确定永久删除用户“{name}”吗？',
     youBadge: '你',
+    allowPublicRegistration: '允许公开注册',
+    allowPublicRegistrationHint:
+      '关闭后，新用户必须由管理员直接创建，或由管理员审批注册申请。',
+    createUserBtn: '新建用户',
+    createUserSubmit: '创建用户',
+    statusCol: '状态',
+    statusActive: '已激活',
+    statusPending: '待审批',
+    approveUser: '批准',
     editProfileTitle: '修改邮箱和密码',
     currentPasswordLabel: '当前密码',
     newPasswordLabel: '新密码',
@@ -260,6 +269,12 @@ export default {
     submitting: '请稍候...',
     firstUserAdmin: '您是第一位用户！您的账户将自动获得管理员权限。',
     or: '或',
+    requestAccess: '申请注册',
+    submitRequest: '提交申请',
+    registrationApprovalRequired:
+      '公开注册已关闭。提交申请后需等待管理员审核批准。',
+    requestSubmitted:
+      '注册申请已提交，管理员批准后即可登录。',
     continueWithGoogle: '使用 Google 账号登录',
     googleNotConfigured: '此服务器尚未配置 Google 登录（请设置 GOOGLE_CLIENT_ID 和 GOOGLE_CLIENT_SECRET）。',
   },

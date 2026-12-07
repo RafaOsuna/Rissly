@@ -12,6 +12,7 @@ import {
   Sliders,
   Palette,
   Users,
+  UserPlus,
   ShieldCheck,
   LogOut,
   Folder,
@@ -878,6 +879,17 @@ export function SettingsModal({
   const [saved, setSaved] = useState(false);
   const [allUsers, setAllUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [allowPublicReg, setAllowPublicReg] = useState(
+    settings.allow_public_registration !== 'false'
+  );
+  const [savingRegSetting, setSavingRegSetting] = useState(false);
+  const [showCreateUser, setShowCreateUser] = useState(false);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRole, setNewUserRole] = useState('user');
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [createUserErr, setCreateUserErr] = useState('');
   const [profileEmail, setProfileEmail] = useState(currentUser?.email || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -1573,13 +1585,150 @@ export function SettingsModal({
                 </div>
               </div>
 
-              {/* Admin: All Registered Users */}
+              {/* Admin: Registration Policy & All Registered Users */}
               {currentUser?.role === 'admin' && (
-                <div className="space-y-2.5">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-                    {t('settings.allUsersTitle')}
-                  </h3>
+                <div className="space-y-3">
+                  {/* Public Registration Toggle */}
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        {t('settings.allowPublicRegistration')}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {t('settings.allowPublicRegistrationHint')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={allowPublicReg}
+                      disabled={savingRegSetting}
+                      onClick={async () => {
+                        const next = !allowPublicReg;
+                        setAllowPublicReg(next);
+                        setSavingRegSetting(true);
+                        try {
+                          await onSave({ allow_public_registration: String(next) });
+                        } catch {
+                          setAllowPublicReg(!next);
+                        } finally {
+                          setSavingRegSetting(false);
+                        }
+                      }}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-60 ${
+                        allowPublicReg
+                          ? 'bg-orange-500'
+                          : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                          allowPublicReg ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Header + Create User Button */}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
+                      {t('settings.allUsersTitle')}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCreateUser((v) => !v);
+                        setCreateUserErr('');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>{t('settings.createUserBtn')}</span>
+                    </button>
+                  </div>
+
+                  {/* Inline Admin Create User Form */}
+                  {showCreateUser && (
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input
+                          type="text"
+                          value={newUserName}
+                          onChange={(e) => setNewUserName(e.target.value)}
+                          placeholder={t('auth.usernamePlaceholder')}
+                          className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        />
+                        <input
+                          type="email"
+                          value={newUserEmail}
+                          onChange={(e) => setNewUserEmail(e.target.value)}
+                          placeholder={t('auth.emailOptional')}
+                          className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        />
+                        <input
+                          type="password"
+                          value={newUserPassword}
+                          onChange={(e) => setNewUserPassword(e.target.value)}
+                          placeholder={t('auth.password')}
+                          className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        />
+                        <select
+                          value={newUserRole}
+                          onChange={(e) => setNewUserRole(e.target.value)}
+                          className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        >
+                          <option value="user">user</option>
+                          <option value="admin">admin</option>
+                        </select>
+                      </div>
+                      {createUserErr && (
+                        <p className="text-xs text-rose-500">{createUserErr}</p>
+                      )}
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowCreateUser(false)}
+                          className="px-3 py-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          {t('common.cancel')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={creatingUser}
+                          onClick={async () => {
+                            setCreateUserErr('');
+                            setCreatingUser(true);
+                            try {
+                              await api.createUser({
+                                username: newUserName,
+                                email: newUserEmail,
+                                password: newUserPassword,
+                                role: newUserRole,
+                              });
+                              const r = await api.getUsers();
+                              setAllUsers(r.users || []);
+                              setNewUserName('');
+                              setNewUserEmail('');
+                              setNewUserPassword('');
+                              setNewUserRole('user');
+                              setShowCreateUser(false);
+                            } catch (err) {
+                              setCreateUserErr(err.message);
+                            } finally {
+                              setCreatingUser(false);
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-orange-500 hover:bg-orange-600 text-white cursor-pointer disabled:opacity-60"
+                        >
+                          {creatingUser
+                            ? t('auth.submitting')
+                            : t('settings.createUserSubmit')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {loadingUsers ? (
                     <p className="text-xs text-slate-400">{t('articles.loading')}</p>
                   ) : (
@@ -1597,7 +1746,7 @@ export function SettingsModal({
                               {t('settings.roleCol')}
                             </th>
                             <th className="px-3 py-2 font-medium">
-                              {t('settings.providerCol')}
+                              {t('settings.statusCol')}
                             </th>
                             <th className="px-3 py-2 font-medium text-right">
                               {t('settings.actionsCol')}
@@ -1607,6 +1756,7 @@ export function SettingsModal({
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                           {allUsers.map((u) => {
                             const isSelf = u.id === currentUser?.id;
+                            const isPending = u.status === 'pending';
                             return (
                               <tr key={u.id}>
                                 <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
@@ -1631,36 +1781,61 @@ export function SettingsModal({
                                     {u.role}
                                   </span>
                                 </td>
-                                <td className="px-3 py-2 text-slate-500 dark:text-slate-400 capitalize">
-                                  {u.provider}
+                                <td className="px-3 py-2">
+                                  <span
+                                    className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+                                      isPending
+                                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                                        : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                    }`}
+                                  >
+                                    {isPending
+                                      ? t('settings.statusPending')
+                                      : t('settings.statusActive')}
+                                  </span>
                                 </td>
                                 <td className="px-3 py-2 text-right">
                                   {!isSelf && (
                                     <div className="inline-flex items-center gap-1">
-                                      <button
-                                        type="button"
-                                        onClick={async () => {
-                                          const nextRole =
-                                            u.role === 'admin' ? 'user' : 'admin';
-                                          await api.updateUser(u.id, { role: nextRole });
-                                          const r = await api.getUsers();
-                                          setAllUsers(r.users || []);
-                                        }}
-                                        title={
-                                          u.role === 'admin'
+                                      {isPending ? (
+                                        <button
+                                          type="button"
+                                          onClick={async () => {
+                                            await api.updateUser(u.id, { status: 'active' });
+                                            const r = await api.getUsers();
+                                            setAllUsers(r.users || []);
+                                          }}
+                                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
+                                        >
+                                          <Check className="w-3 h-3" />
+                                          <span>{t('settings.approveUser')}</span>
+                                        </button>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={async () => {
+                                            const nextRole =
+                                              u.role === 'admin' ? 'user' : 'admin';
+                                            await api.updateUser(u.id, { role: nextRole });
+                                            const r = await api.getUsers();
+                                            setAllUsers(r.users || []);
+                                          }}
+                                          title={
+                                            u.role === 'admin'
+                                              ? t('settings.revokeAdmin')
+                                              : t('settings.makeAdmin')
+                                          }
+                                          className={`px-2 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
+                                            u.role === 'admin'
+                                              ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
+                                          }`}
+                                        >
+                                          {u.role === 'admin'
                                             ? t('settings.revokeAdmin')
-                                            : t('settings.makeAdmin')
-                                        }
-                                        className={`px-2 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
-                                          u.role === 'admin'
-                                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
-                                        }`}
-                                      >
-                                        {u.role === 'admin'
-                                          ? t('settings.revokeAdmin')
-                                          : t('settings.makeAdmin')}
-                                      </button>
+                                            : t('settings.makeAdmin')}
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={async () => {

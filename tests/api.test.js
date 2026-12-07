@@ -285,4 +285,87 @@ describe('Rissly Backend & API', () => {
     assert.equal(editRes.status, 200);
     assert.equal(await editRes.text(), 'OK');
   });
+
+  it('Closed registration creates pending requests, admin can approve or create users directly', async () => {
+    // Admin disables public registration
+    const closeRes = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ allow_public_registration: 'false' }),
+    });
+    assert.equal(closeRes.status, 200);
+
+    const meRes = await fetch(`${baseUrl}/api/auth/me`);
+    const meBody = await meRes.json();
+    assert.equal(meBody.registrationOpen, false);
+
+    // Public registration creates a pending request (202)
+    const reqRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'pendinguser',
+        email: 'pending@example.com',
+        password: 'password123',
+      }),
+    });
+    assert.equal(reqRes.status, 202);
+    const reqBody = await reqRes.json();
+    assert.equal(reqBody.pending, true);
+    assert.equal(reqBody.user.status, 'pending');
+
+    // Pending user cannot log in yet
+    const blockedLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'pendinguser',
+        password: 'password123',
+      }),
+    });
+    assert.equal(blockedLogin.status, 403);
+
+    // Admin approves the pending user
+    const approveRes = await fetch(`${baseUrl}/api/users/${reqBody.user.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ status: 'active' }),
+    });
+    assert.equal(approveRes.status, 200);
+    const approveBody = await approveRes.json();
+    assert.equal(approveBody.user.status, 'active');
+
+    // Approved user can now log in
+    const okLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'pendinguser',
+        password: 'password123',
+      }),
+    });
+    assert.equal(okLogin.status, 200);
+
+    // Admin creates a user directly
+    const createRes = await fetch(`${baseUrl}/api/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        username: 'createdbyadmin',
+        email: 'created@example.com',
+        password: 'password123',
+        role: 'user',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const createBody = await createRes.json();
+    assert.equal(createBody.user.status, 'active');
+
+    // Re-enable public registration
+    await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ allow_public_registration: 'true' }),
+    });
+  });
 });
