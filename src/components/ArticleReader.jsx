@@ -273,14 +273,11 @@ export default function ArticleReader({
               type="button"
               onClick={() => onFetchFull(article)}
               disabled={fetchingFull}
-              className="ml-1 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer bg-slate-100 dark:bg-slate-800 hover:bg-orange-500/15 hover:text-orange-600 dark:hover:text-orange-400 text-slate-700 dark:text-slate-300"
+              title={fetchingFull ? t('articles.fetchingFull') : t('articles.fetchFull')}
+              aria-label={fetchingFull ? t('articles.fetchingFull') : t('articles.fetchFull')}
+              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-orange-600 dark:hover:text-orange-400 text-slate-600 dark:text-slate-300 transition cursor-pointer"
             >
-              <FileText className={`w-3.5 h-3.5 ${fetchingFull ? 'animate-pulse' : ''}`} />
-              <span className="hidden sm:inline">
-                {fetchingFull
-                  ? t('articles.fetchingFull')
-                  : t('articles.fetchFull')}
-              </span>
+              <FileText className={`w-4 h-4 ${fetchingFull ? 'animate-pulse text-orange-500' : ''}`} />
             </button>
           )}
         </div>

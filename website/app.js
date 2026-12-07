@@ -7,7 +7,7 @@ const translations = {
     'nav.deploy': 'Despliegue',
     'nav.getStarted': 'Instalar',
 
-    'hero.badge': 'v0.19.3 · Código abierto AGPL-3.0 · Autoalojado',
+    'hero.badge': 'v0.20.0 · Código abierto AGPL-3.0 · Autoalojado',
     'hero.title': 'Tu lectura RSS, <span class="gradient-text">rápida, privada</span> y a tu manera.',
     'hero.subtitle': 'Rissly es un lector de feeds RSS y Atom moderno y autoalojado. Disfruta de extracción de texto completo, 5 temas visuales, reglas de automatización, multiusuario con Google OAuth y sincronización con apps móviles en un solo contenedor Docker.',
     'hero.ctaPrimary': 'Desplegar con Docker',
@@ -126,7 +126,7 @@ const translations = {
     'nav.deploy': 'Deploy',
     'nav.getStarted': 'Get Started',
 
-    'hero.badge': 'v0.19.3 · Open Source AGPL-3.0 · Self-Hosted',
+    'hero.badge': 'v0.20.0 · Open Source AGPL-3.0 · Self-Hosted',
     'hero.title': 'Your RSS reading, <span class="gradient-text">fast, private</span> and truly yours.',
     'hero.subtitle': 'Rissly is a modern, self-hosted RSS and Atom feed reader featuring full-text article extraction, 5 UI themes, automation rules, multi-user support with Google OAuth, and mobile app sync in a single Docker container.',
     'hero.ctaPrimary': 'Deploy with Docker',
