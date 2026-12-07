@@ -108,6 +108,7 @@ export default function App() {
   const [activeModal, setActiveModal] = useState(null);
   const searchInputRef = useRef(null);
   const splitContainerRef = useRef(null);
+  const initialPollDoneRef = useRef(false);
 
   // Sync dark mode & accent color on <html>
   useEffect(() => {
@@ -305,16 +306,23 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [loadArticles, searchQuery]);
 
-  // If initial launch has 0 articles, poll once after 2.5s so background starter fetch appears
+  // On brand-new empty DB, poll once after 2.5s so background starter fetch appears
   useEffect(() => {
-    if (!loadingArticles && articles.length === 0 && overview.feeds.length > 0) {
+    if (
+      !initialPollDoneRef.current &&
+      !loadingArticles &&
+      articles.length === 0 &&
+      (overview.counts?.all || 0) === 0 &&
+      overview.feeds.length > 0
+    ) {
+      initialPollDoneRef.current = true;
       const tmr = setTimeout(() => {
         loadOverview();
         loadArticles();
       }, 2500);
       return () => clearTimeout(tmr);
     }
-  }, [loadingArticles, articles.length, overview.feeds.length, loadOverview, loadArticles]);
+  }, [loadingArticles, articles.length, overview.counts?.all, overview.feeds.length, loadOverview, loadArticles]);
 
   const handleRefreshAll = useCallback(async () => {
     if (refreshing) return;
