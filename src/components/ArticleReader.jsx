@@ -222,14 +222,20 @@ export default function ArticleReader({
           <button
             type="button"
             onClick={() => onToggleRead(article)}
-            title={article.is_read ? t('articles.markUnread') : t('articles.markRead')}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+              article.is_read
+                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                : 'bg-orange-500/15 text-orange-600 dark:text-orange-400 hover:bg-orange-500/25'
+            }`}
           >
             {article.is_read ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <CheckCircle2 className="w-3.5 h-3.5" />
             ) : (
-              <Circle className="w-4 h-4 text-orange-500" />
+              <Circle className="w-3.5 h-3.5" />
             )}
+            <span>
+              {article.is_read ? t('articles.markUnread') : t('articles.markRead')}
+            </span>
           </button>
           <button
             type="button"
@@ -444,19 +450,6 @@ export default function ArticleReader({
           className="max-w-2xl mx-auto"
           style={{ fontFamily: READER_FONTS[fontStyle] || READER_FONTS.sans }}
         >
-          {/* Featured Cover Image (all themes, if not already embedded in article HTML) */}
-          {article.image_url && !htmlContent.includes(article.image_url) && (
-            <div className="mb-5 rounded-2xl overflow-hidden max-h-80 bg-slate-100 dark:bg-slate-800 shadow-sm">
-              <img
-                src={article.image_url}
-                alt=""
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.parentElement.style.display = 'none';
-                }}
-              />
-            </div>
-          )}
           {/* Meta */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
             <span className="font-semibold text-orange-600 dark:text-orange-400">
