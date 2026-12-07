@@ -909,6 +909,7 @@ export default function App() {
               onToggleRead={handleToggleRead}
               onToggleStar={handleToggleStar}
               onToggleReadLater={handleToggleReadLater}
+              onMarkAllRead={handleMarkAllRead}
             />
           </div>
 

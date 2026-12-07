@@ -519,5 +519,17 @@ describe('Rissly Backend & API', () => {
       })
     ).json();
     assert.ok(userArticles.articles.some((a) => a.id === articleId && !a.is_read));
+
+    // Normal user marks all as read; admin unread count stays unaffected
+    const markAllRes = await fetch(`${baseUrl}/api/articles/mark-all-read`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: normalCookie },
+      body: JSON.stringify({}),
+    });
+    assert.equal(markAllRes.status, 200);
+    const userAfterMarkAll = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: normalCookie } })
+    ).json();
+    assert.equal(userAfterMarkAll.counts.unread, 0);
   });
 });

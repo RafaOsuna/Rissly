@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Clock,
   Inbox,
+  CheckCheck,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -19,6 +20,7 @@ export default function ArticleList({
   onToggleRead,
   onToggleStar,
   onToggleReadLater,
+  onMarkAllRead,
 }) {
   const { t, formatRelativeDate } = useI18n();
 
@@ -116,6 +118,7 @@ export default function ArticleList({
     </div>
   );
 
+  const renderList = () => {
   // Cards View
   if (viewMode === 'cards') {
     return (
@@ -352,5 +355,26 @@ export default function ArticleList({
         );
       })}
     </div>
+  );
+  };
+
+  const hasUnread = articles.some((a) => !a.is_read);
+
+  return (
+    <>
+      {renderList()}
+      {hasUnread && onMarkAllRead && (
+        <div className="p-4 flex justify-center border-t border-slate-100 dark:border-slate-800/80">
+          <button
+            type="button"
+            onClick={onMarkAllRead}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-orange-500 hover:text-white hover:border-orange-500 text-xs font-medium text-slate-700 dark:text-slate-200 transition cursor-pointer"
+          >
+            <CheckCheck className="w-4 h-4" />
+            <span>{t('topbar.markAllRead')}</span>
+          </button>
+        </div>
+      )}
+    </>
   );
 }

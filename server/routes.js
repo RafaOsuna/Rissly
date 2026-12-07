@@ -626,6 +626,7 @@ export function createApiRouter(db) {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
          SELECT ?, id, 1, ? FROM articles
+         WHERE 1=1
          ON CONFLICT(user_id, article_id) DO UPDATE SET
            is_read = 1,
            read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
