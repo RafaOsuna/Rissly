@@ -368,4 +368,65 @@ describe('Rissly Backend & API', () => {
       body: JSON.stringify({ allow_public_registration: 'true' }),
     });
   });
+
+  it('Overview exposes adminStats only to admin and registration enforces email & IP rate limits', async () => {
+    // Admin sees adminStats
+    const adminOv = await fetch(`${baseUrl}/api/overview`, {
+      headers: { Cookie: adminCookie },
+    });
+    const adminOvBody = await adminOv.json();
+    assert.ok(adminOvBody.adminStats);
+    assert.ok(adminOvBody.adminStats.totalUsers >= 3);
+    assert.equal(typeof adminOvBody.adminStats.pendingUsers, 'number');
+
+    // Non-admin does not see adminStats
+    const loginUser = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'pendinguser',
+        password: 'password123',
+      }),
+    });
+    const normalCookie = loginUser.headers.get('set-cookie').split(';')[0];
+    const userOv = await fetch(`${baseUrl}/api/overview`, {
+      headers: { Cookie: normalCookie },
+    });
+    assert.equal(userOv.status, 200);
+    const userOvBody = await userOv.json();
+    assert.equal(userOvBody.adminStats, null);
+
+    // Duplicate email rejected
+    const dupEmailRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.55' },
+      body: JSON.stringify({
+        username: 'dupemailuser',
+        email: 'pending@example.com',
+        password: 'password123',
+      }),
+    });
+    assert.equal(dupEmailRes.status, 409);
+
+    // Rate limit triggers 429 after 5 attempts from same IP
+    for (let i = 0; i < 5; i += 1) {
+      await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.99' },
+        body: JSON.stringify({
+          username: `ratelimit_${i}`,
+          password: 'password123',
+        }),
+      });
+    }
+    const blockedRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.99' },
+      body: JSON.stringify({
+        username: 'ratelimit_blocked',
+        password: 'password123',
+      }),
+    });
+    assert.equal(blockedRes.status, 429);
+  });
 });

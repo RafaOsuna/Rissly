@@ -118,8 +118,28 @@ function isPublicRegistrationOpen(db) {
   return row ? row.value !== 'false' : true;
 }
 
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
+const REGISTER_MAX_PER_IP = 5;
+const MAX_PENDING_USERS = 20;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function checkRegisterRateLimit(attemptsByIp, ip) {
+  const now = Date.now();
+  const recent = (attemptsByIp.get(ip) || []).filter(
+    (ts) => now - ts < REGISTER_WINDOW_MS
+  );
+  if (recent.length >= REGISTER_MAX_PER_IP) {
+    attemptsByIp.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  attemptsByIp.set(ip, recent);
+  return true;
+}
+
 export function createAuthRouter(db) {
   const router = express.Router();
+  const registerAttemptsByIp = new Map();
 
   router.get('/me', (req, res) => {
     const user = getUserFromRequest(db, req);
@@ -133,6 +153,19 @@ export function createAuthRouter(db) {
   });
 
   router.post('/register', (req, res) => {
+    const clientIp =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      'unknown';
+
+    const userCount = db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
+    if (userCount > 0 && !checkRegisterRateLimit(registerAttemptsByIp, clientIp)) {
+      return res.status(429).json({
+        error: 'Too many registration attempts from this IP. Please try again later.',
+      });
+    }
+
     const username = (req.body?.username || '').trim();
     const email = (req.body?.email || '').trim();
     const password = String(req.body?.password || '');
@@ -147,6 +180,9 @@ export function createAuthRouter(db) {
         .status(400)
         .json({ error: 'Password must be at least 6 characters' });
     }
+    if (email && !EMAIL_REGEX.test(email)) {
+      return res.status(400).json({ error: 'Invalid email address' });
+    }
 
     const existing = db
       .prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE')
@@ -154,11 +190,29 @@ export function createAuthRouter(db) {
     if (existing) {
       return res.status(409).json({ error: 'Username already taken' });
     }
+    if (email) {
+      const existingEmail = db
+        .prepare("SELECT id FROM users WHERE email != '' AND email = ? COLLATE NOCASE")
+        .get(email);
+      if (existingEmail) {
+        return res.status(409).json({ error: 'Email already in use' });
+      }
+    }
 
-    const userCount = db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
     const registrationOpen = isPublicRegistrationOpen(db);
     const role = userCount === 0 ? 'admin' : 'user';
     const status = userCount === 0 || registrationOpen ? 'active' : 'pending';
+    if (status === 'pending') {
+      const pendingCount =
+        db
+          .prepare("SELECT COUNT(*) AS cnt FROM users WHERE status = 'pending'")
+          .get()?.cnt || 0;
+      if (pendingCount >= MAX_PENDING_USERS) {
+        return res.status(429).json({
+          error: 'Too many pending registration requests. Please try again later.',
+        });
+      }
+    }
     const passwordHash = hashPassword(password);
 
     const result = db

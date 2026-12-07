@@ -952,6 +952,7 @@ export default function App() {
           sidebarItems={sidebarItems}
           shareOptions={shareOptions}
           currentUser={authState.user}
+          adminStats={overview.adminStats}
           onLogout={handleLogout}
           onProfileUpdated={(user) =>
             setAuthState((prev) => ({ ...prev, user }))

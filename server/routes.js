@@ -64,6 +64,17 @@ export function createApiRouter(db) {
     if (existing) {
       return res.status(409).json({ error: 'Username already taken' });
     }
+    if (email) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: 'Invalid email address' });
+      }
+      const existingEmail = db
+        .prepare("SELECT id FROM users WHERE email != '' AND email = ? COLLATE NOCASE")
+        .get(email);
+      if (existingEmail) {
+        return res.status(409).json({ error: 'Email already in use' });
+      }
+    }
 
     const passwordHash = hashPassword(password);
     const result = db
@@ -146,7 +157,7 @@ export function createApiRouter(db) {
   });
 
   // Overview: folders, feeds with unread counts, tags, smart counts, settings
-  router.get('/overview', (_req, res) => {
+  router.get('/overview', (req, res) => {
     const folders = db
       .prepare('SELECT * FROM folders ORDER BY position, name')
       .all();
@@ -187,6 +198,22 @@ export function createApiRouter(db) {
       settings[row.key] = row.value;
     }
 
+    let adminStats = null;
+    if (req.user?.role === 'admin') {
+      const userStats = db
+        .prepare(
+          `SELECT
+            COUNT(*) AS total,
+            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending
+           FROM users`
+        )
+        .get();
+      adminStats = {
+        totalUsers: userStats?.total || 0,
+        pendingUsers: userStats?.pending || 0,
+      };
+    }
+
     res.json({
       folders,
       feeds,
@@ -199,6 +226,7 @@ export function createApiRouter(db) {
         recent: counts?.recent || 0,
       },
       settings,
+      adminStats,
     });
   });
 
