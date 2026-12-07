@@ -329,38 +329,43 @@ export default function App() {
     }
   }, [loadingArticles, articles.length, overview.counts?.all, overview.feeds.length, loadOverview, loadArticles]);
 
-  const handleRefreshAll = useCallback(async () => {
-    if (refreshing) return;
-    const feedsList = overview.feeds || [];
-    if (feedsList.length === 0) return;
+  const refreshFeedIds = useCallback(
+    async (feedIds) => {
+      if (refreshing || !feedIds || feedIds.length === 0) return;
 
-    setRefreshing(true);
-    setRefreshProgress({ completed: 0, total: feedsList.length });
-    let completed = 0;
+      setRefreshing(true);
+      setRefreshProgress({ completed: 0, total: feedIds.length });
+      let completed = 0;
 
-    try {
-      const batchSize = 3;
-      for (let i = 0; i < feedsList.length; i += batchSize) {
-        const batch = feedsList.slice(i, i + batchSize);
-        await Promise.all(
-          batch.map(async (feed) => {
-            try {
-              await api.refreshFeed(feed.id);
-            } catch {
-              // ignore individual feed errors
-            } finally {
-              completed++;
-              setRefreshProgress({ completed, total: feedsList.length });
-            }
-          })
-        );
+      try {
+        const batchSize = 3;
+        for (let i = 0; i < feedIds.length; i += batchSize) {
+          const batch = feedIds.slice(i, i + batchSize);
+          await Promise.all(
+            batch.map(async (id) => {
+              try {
+                await api.refreshFeed(id);
+              } catch {
+                // ignore individual feed errors
+              } finally {
+                completed++;
+                setRefreshProgress({ completed, total: feedIds.length });
+              }
+            })
+          );
+        }
+        await Promise.all([loadOverview(), loadArticles()]);
+      } finally {
+        setRefreshing(false);
+        setRefreshProgress(null);
       }
-      await Promise.all([loadOverview(), loadArticles()]);
-    } finally {
-      setRefreshing(false);
-      setRefreshProgress(null);
-    }
-  }, [refreshing, overview.feeds, loadOverview, loadArticles]);
+    },
+    [refreshing, loadOverview, loadArticles]
+  );
+
+  const handleRefreshAll = useCallback(async () => {
+    await refreshFeedIds((overview.feeds || []).map((f) => f.id));
+  }, [refreshFeedIds, overview.feeds]);
 
   const handleRefreshAllRef = useRef(handleRefreshAll);
   handleRefreshAllRef.current = handleRefreshAll;
@@ -376,47 +381,21 @@ export default function App() {
     return () => clearInterval(timer);
   }, [authState.user, overview.feeds.length, overview.settings?.refresh_interval]);
 
-  const handleRefreshFeed = async (feedId) => {
-    await api.refreshFeed(feedId);
-    await Promise.all([loadOverview(), loadArticles()]);
-  };
+  const handleRefreshFeed = useCallback(
+    async (feedId) => {
+      await refreshFeedIds([feedId]);
+    },
+    [refreshFeedIds]
+  );
 
   const handleRefreshFolder = useCallback(
     async (folderId) => {
-      if (refreshing) return;
-      const folderFeeds = (overview.feeds || []).filter(
-        (f) => f.folder_id === folderId
-      );
-      if (folderFeeds.length === 0) return;
-
-      setRefreshing(true);
-      setRefreshProgress({ completed: 0, total: folderFeeds.length });
-      let completed = 0;
-
-      try {
-        const batchSize = 3;
-        for (let i = 0; i < folderFeeds.length; i += batchSize) {
-          const batch = folderFeeds.slice(i, i + batchSize);
-          await Promise.all(
-            batch.map(async (feed) => {
-              try {
-                await api.refreshFeed(feed.id);
-              } catch {
-                // ignore individual feed errors
-              } finally {
-                completed++;
-                setRefreshProgress({ completed, total: folderFeeds.length });
-              }
-            })
-          );
-        }
-        await Promise.all([loadOverview(), loadArticles()]);
-      } finally {
-        setRefreshing(false);
-        setRefreshProgress(null);
-      }
+      const folderFeedIds = (overview.feeds || [])
+        .filter((f) => f.folder_id === folderId)
+        .map((f) => f.id);
+      await refreshFeedIds(folderFeedIds);
     },
-    [refreshing, overview.feeds, loadOverview, loadArticles]
+    [refreshFeedIds, overview.feeds]
   );
 
   const handleFetchFull = useCallback(async (article, silent = false) => {
