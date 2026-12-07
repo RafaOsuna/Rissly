@@ -430,26 +430,31 @@ export default function Sidebar({
         </div>
 
         {/* Footer Tools */}
-        <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90 flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="flex-1 flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-          >
-            <Settings className="w-4 h-4 shrink-0" />
-            <span>{t('nav.settings')}</span>
-          </button>
-          {onLogout && (
+        <div className="px-2.5 pt-2.5 pb-1.5 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90">
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={onLogout}
-              title={t('auth.signOut')}
-              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+              onClick={onOpenSettings}
+              className="flex-1 flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
             >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span>{t('auth.signOut')}</span>
+              <Settings className="w-4 h-4 shrink-0" />
+              <span>{t('nav.settings')}</span>
             </button>
-          )}
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                title={t('auth.signOut')}
+                className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span>{t('auth.signOut')}</span>
+              </button>
+            )}
+          </div>
+          <div className="mt-1 px-2.5 text-[11px] font-medium text-slate-400 dark:text-slate-500 select-none">
+            v.{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''}
+          </div>
         </div>
       </aside>
     </>
