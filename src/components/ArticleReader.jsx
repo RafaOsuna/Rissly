@@ -270,25 +270,19 @@ export default function ArticleReader({
             />
           </button>
 
-          {/* Fetch Full Content */}
-          {article.url && (
+          {/* Fetch Full Content (only shown when full content is not yet loaded) */}
+          {article.url && !article.full_content && (
             <button
               type="button"
               onClick={() => onFetchFull(article)}
               disabled={fetchingFull}
-              className={`ml-1 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
-                article.full_content
-                  ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-orange-500/15 hover:text-orange-600 dark:hover:text-orange-400 text-slate-700 dark:text-slate-300'
-              }`}
+              className="ml-1 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer bg-slate-100 dark:bg-slate-800 hover:bg-orange-500/15 hover:text-orange-600 dark:hover:text-orange-400 text-slate-700 dark:text-slate-300"
             >
               <FileText className={`w-3.5 h-3.5 ${fetchingFull ? 'animate-pulse' : ''}`} />
               <span className="hidden sm:inline">
                 {fetchingFull
                   ? t('articles.fetchingFull')
-                  : article.full_content
-                    ? t('articles.fullLoaded')
-                    : t('articles.fetchFull')}
+                  : t('articles.fetchFull')}
               </span>
             </button>
           )}

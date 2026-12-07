@@ -608,6 +608,86 @@ export default function App() {
     return ordered.find((a) => a.id !== selectedArticle.id && !a.is_read) || null;
   })();
 
+  const nextUnreadFolder = (() => {
+    if (nextUnreadArticle || !selectedArticle) return null;
+    const foldersList = overview.folders || [];
+    const feedsList = overview.feeds || [];
+    const curFolderId =
+      selection.type === 'folder'
+        ? selection.id
+        : feedsList.find((f) => f.id === selectedArticle.feed_id)?.folder_id;
+    const curIdx = foldersList.findIndex((fol) => fol.id === curFolderId);
+    const ordered =
+      curIdx >= 0
+        ? [...foldersList.slice(curIdx + 1), ...foldersList.slice(0, curIdx)]
+        : foldersList;
+    return (
+      ordered.find(
+        (fol) =>
+          fol.id !== curFolderId &&
+          feedsList.some(
+            (f) => f.folder_id === fol.id && (f.unread_count || 0) > 0
+          )
+      ) || null
+    );
+  })();
+
+  const nextUnreadFeedFallback = (() => {
+    if (nextUnreadArticle || nextUnreadFolder || !selectedArticle) return null;
+    const feedsList = overview.feeds || [];
+    return (
+      feedsList.find(
+        (f) => f.id !== selectedArticle.feed_id && (f.unread_count || 0) > 0
+      ) || null
+    );
+  })();
+
+  const hasNextUnread = Boolean(
+    nextUnreadArticle || nextUnreadFolder || nextUnreadFeedFallback
+  );
+
+  const handleNextUnread = async () => {
+    if (nextUnreadArticle) {
+      await handleSelectArticle(nextUnreadArticle);
+      return;
+    }
+    if (nextUnreadFolder) {
+      setUnreadOnly(true);
+      setSelection({
+        type: 'folder',
+        id: nextUnreadFolder.id,
+        label: nextUnreadFolder.name,
+      });
+      const res = await api.getArticles({
+        folderId: nextUnreadFolder.id,
+        unreadOnly: 'true',
+        sort,
+      });
+      if (res.articles?.length > 0) {
+        setArticles(res.articles);
+        await handleSelectArticle(res.articles[0]);
+      }
+      return;
+    }
+    if (nextUnreadFeedFallback) {
+      setUnreadOnly(true);
+      setSelection({
+        type: 'feed',
+        id: nextUnreadFeedFallback.id,
+        label: nextUnreadFeedFallback.title,
+      });
+      const res = await api.getArticles({
+        feedId: nextUnreadFeedFallback.id,
+        unreadOnly: 'true',
+        sort,
+      });
+      if (res.articles?.length > 0) {
+        setArticles(res.articles);
+        await handleSelectArticle(res.articles[0]);
+      }
+    }
+  };
+
   const handleLogout = async () => {
     await api.logout();
     setActiveModal(null);
@@ -793,10 +873,8 @@ export default function App() {
                 article={selectedArticle}
                 allTags={overview.tags}
                 showBackButton={!showReadingPane}
-                hasNextUnread={Boolean(nextUnreadArticle)}
-                onNextUnread={() =>
-                  nextUnreadArticle && handleSelectArticle(nextUnreadArticle)
-                }
+                hasNextUnread={hasNextUnread}
+                onNextUnread={handleNextUnread}
                 fontStyle={readerFont}
                 readerTheme={readerTheme}
                 fontSize={readerFontSize}
