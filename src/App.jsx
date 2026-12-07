@@ -992,25 +992,33 @@ export default function App() {
           autoNextFolder={autoNextFolder}
           onClose={() => setActiveModal(null)}
           onSave={async (next) => {
-            setTheme(next.theme);
-            setUiStyle(next.ui_style || 'classic');
-            setAccentColor(next.accent_color);
-            setViewMode(next.view_mode);
-            setReaderFont(next.reader_font);
-            setReaderTheme(next.reader_theme);
-            setReaderFontSize(Number(next.reader_font_size) || 16);
-            setHideEmpty(next.hide_empty === 'true');
-            setShowReadingPane(next.show_reading_pane === 'true');
-            setAutoNextFeed(next.auto_next_feed === 'true');
-            setAutoNextFolder(next.auto_next_folder === 'true');
-            if (next.sidebar_items) {
+            if (next.theme !== undefined) setTheme(next.theme);
+            if (next.ui_style !== undefined) setUiStyle(next.ui_style || 'classic');
+            if (next.accent_color !== undefined) setAccentColor(next.accent_color);
+            if (next.view_mode !== undefined) setViewMode(next.view_mode);
+            if (next.reader_font !== undefined) setReaderFont(next.reader_font);
+            if (next.reader_theme !== undefined) setReaderTheme(next.reader_theme);
+            if (next.reader_font_size !== undefined) {
+              setReaderFontSize(Number(next.reader_font_size) || 16);
+            }
+            if (next.hide_empty !== undefined) setHideEmpty(next.hide_empty === 'true');
+            if (next.show_reading_pane !== undefined) {
+              setShowReadingPane(next.show_reading_pane === 'true');
+            }
+            if (next.auto_next_feed !== undefined) {
+              setAutoNextFeed(next.auto_next_feed === 'true');
+            }
+            if (next.auto_next_folder !== undefined) {
+              setAutoNextFolder(next.auto_next_folder === 'true');
+            }
+            if (next.sidebar_items !== undefined) {
               try {
                 setSidebarItems(JSON.parse(next.sidebar_items));
               } catch {
                 // ignore
               }
             }
-            if (next.share_options) {
+            if (next.share_options !== undefined) {
               try {
                 setShareOptions(JSON.parse(next.share_options));
               } catch {

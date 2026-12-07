@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Rss,
@@ -878,6 +878,7 @@ export function SettingsModal({
   const [localAutoNextFeed, setLocalAutoNextFeed] = useState(Boolean(autoNextFeed));
   const [localAutoNextFolder, setLocalAutoNextFolder] = useState(Boolean(autoNextFolder));
   const [saved, setSaved] = useState(false);
+  const savedTimerRef = useRef(null);
   const [allUsers, setAllUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [regMode, setRegMode] = useState(
@@ -911,30 +912,12 @@ export function SettingsModal({
     }
   }, [activeTab, currentUser]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLang(localLang);
+  const autoSavePatch = async (patch) => {
     try {
-      await onSave({
-        language: localLang,
-        theme: localTheme,
-        ui_style: localUiStyle,
-        accent_color: localAccent,
-        view_mode: localView,
-        reader_font: localFont,
-        reader_theme: localReaderTheme,
-        reader_font_size: localFontSize,
-        hide_empty: String(localHideEmpty),
-        show_reading_pane: String(localShowPane),
-        sidebar_items: JSON.stringify(localSidebarItems),
-        share_options: JSON.stringify(localShareOptions),
-        refresh_interval: refreshInterval,
-        mark_read_on_open: String(markReadOnOpen),
-        auto_next_feed: String(localAutoNextFeed),
-        auto_next_folder: String(localAutoNextFolder),
-      });
+      await onSave(patch);
       setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSaved(false), 1800);
     } catch (err) {
       console.error('Save settings error:', err);
     }
@@ -946,22 +929,29 @@ export function SettingsModal({
       const target = index + delta;
       if (target < 0 || target >= next.length) return prev;
       [next[index], next[target]] = [next[target], next[index]];
+      autoSavePatch({ sidebar_items: JSON.stringify(next) });
       return next;
     });
   };
 
   const toggleSidebarItem = (id) => {
-    setLocalSidebarItems((prev) =>
-      prev.map((item) =>
+    setLocalSidebarItems((prev) => {
+      const next = prev.map((item) =>
         item.id === id ? { ...item, visible: !item.visible } : item
-      )
-    );
+      );
+      autoSavePatch({ sidebar_items: JSON.stringify(next) });
+      return next;
+    });
   };
 
   const toggleShareOption = (id) => {
-    setLocalShareOptions((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setLocalShareOptions((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : [...prev, id];
+      autoSavePatch({ share_options: JSON.stringify(next) });
+      return next;
+    });
   };
 
   const shareOptionLabels = {
@@ -1073,7 +1063,7 @@ export function SettingsModal({
         {/* Right Content */}
         <div className="flex-1 min-w-0">
           {(activeTab === 'general' || activeTab === 'interface' || activeTab === 'reading') && (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-4">
               {activeTab === 'general' && (
                 <>
                   <div>
@@ -1082,7 +1072,12 @@ export function SettingsModal({
                     </label>
                     <select
                       value={localLang}
-                      onChange={(e) => setLocalLang(e.target.value)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setLocalLang(v);
+                        setLang(v);
+                        autoSavePatch({ language: v });
+                      }}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                     >
                       {SUPPORTED_LANGUAGES.map((l) => (
@@ -1099,7 +1094,11 @@ export function SettingsModal({
                     </label>
                     <select
                       value={refreshInterval}
-                      onChange={(e) => setRefreshInterval(e.target.value)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setRefreshInterval(v);
+                        autoSavePatch({ refresh_interval: v });
+                      }}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                     >
                       <option value="0">{t('settings.manualOnly')}</option>
@@ -1114,7 +1113,11 @@ export function SettingsModal({
                     <input
                       type="checkbox"
                       checked={markReadOnOpen}
-                      onChange={(e) => setMarkReadOnOpen(e.target.checked)}
+                      onChange={(e) => {
+                        const v = e.target.checked;
+                        setMarkReadOnOpen(v);
+                        autoSavePatch({ mark_read_on_open: String(v) });
+                      }}
                       className="accent-orange-500"
                     />
                     {t('settings.markReadOnOpenLabel')}
@@ -1124,7 +1127,11 @@ export function SettingsModal({
                     <input
                       type="checkbox"
                       checked={localAutoNextFeed}
-                      onChange={(e) => setLocalAutoNextFeed(e.target.checked)}
+                      onChange={(e) => {
+                        const v = e.target.checked;
+                        setLocalAutoNextFeed(v);
+                        autoSavePatch({ auto_next_feed: String(v) });
+                      }}
                       className="accent-orange-500"
                     />
                     {t('settings.autoNextFeedLabel')}
@@ -1134,7 +1141,11 @@ export function SettingsModal({
                     <input
                       type="checkbox"
                       checked={localAutoNextFolder}
-                      onChange={(e) => setLocalAutoNextFolder(e.target.checked)}
+                      onChange={(e) => {
+                        const v = e.target.checked;
+                        setLocalAutoNextFolder(v);
+                        autoSavePatch({ auto_next_folder: String(v) });
+                      }}
                       className="accent-orange-500"
                     />
                     {t('settings.autoNextFolderLabel')}
@@ -1181,6 +1192,7 @@ export function SettingsModal({
                             onClick={() => {
                               setLocalUiStyle(st);
                               onPreviewUiStyle?.(st);
+                              autoSavePatch({ ui_style: st });
                             }}
                             className={`text-left p-2.5 rounded-xl border transition cursor-pointer ${
                               localUiStyle === st
@@ -1207,7 +1219,11 @@ export function SettingsModal({
                       </label>
                       <select
                         value={localTheme}
-                        onChange={(e) => setLocalTheme(e.target.value)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setLocalTheme(v);
+                          autoSavePatch({ theme: v });
+                        }}
                         className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                       >
                         <option value="light">{t('settings.themeLight')}</option>
@@ -1221,7 +1237,11 @@ export function SettingsModal({
                       </label>
                       <select
                         value={localView}
-                        onChange={(e) => setLocalView(e.target.value)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setLocalView(v);
+                          autoSavePatch({ view_mode: v });
+                        }}
                         className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                       >
                         <option value="list">{t('topbar.viewList')}</option>
@@ -1241,7 +1261,10 @@ export function SettingsModal({
                         <button
                           key={c.id}
                           type="button"
-                          onClick={() => setLocalAccent(c.id)}
+                          onClick={() => {
+                            setLocalAccent(c.id);
+                            autoSavePatch({ accent_color: c.id });
+                          }}
                           title={c.id}
                           className={`w-7 h-7 rounded-full transition cursor-pointer ${
                             localAccent === c.id
@@ -1259,7 +1282,11 @@ export function SettingsModal({
                       <input
                         type="checkbox"
                         checked={localHideEmpty}
-                        onChange={(e) => setLocalHideEmpty(e.target.checked)}
+                        onChange={(e) => {
+                          const v = e.target.checked;
+                          setLocalHideEmpty(v);
+                          autoSavePatch({ hide_empty: String(v) });
+                        }}
                         className="accent-orange-500"
                       />
                       {t('settings.hideEmptyLabel')}
@@ -1269,7 +1296,11 @@ export function SettingsModal({
                       <input
                         type="checkbox"
                         checked={localShowPane}
-                        onChange={(e) => setLocalShowPane(e.target.checked)}
+                        onChange={(e) => {
+                          const v = e.target.checked;
+                          setLocalShowPane(v);
+                          autoSavePatch({ show_reading_pane: String(v) });
+                        }}
                         className="accent-orange-500"
                       />
                       {t('settings.showReadingPaneLabel')}
@@ -1332,7 +1363,10 @@ export function SettingsModal({
                         <button
                           key={fk}
                           type="button"
-                          onClick={() => setLocalFont(fk)}
+                          onClick={() => {
+                            setLocalFont(fk);
+                            autoSavePatch({ reader_font: fk });
+                          }}
                           style={{ fontFamily: READER_FONTS[fk] }}
                           className={`text-left px-3 py-2.5 rounded-xl border text-sm transition cursor-pointer ${
                             localFont === fk
@@ -1361,7 +1395,10 @@ export function SettingsModal({
                         <button
                           key={rt.id}
                           type="button"
-                          onClick={() => setLocalReaderTheme(rt.id)}
+                          onClick={() => {
+                            setLocalReaderTheme(rt.id);
+                            autoSavePatch({ reader_theme: rt.id });
+                          }}
                           className={`px-3 py-2.5 rounded-xl border text-xs font-medium transition cursor-pointer ${rt.bg} ${rt.text} ${
                             localReaderTheme === rt.id
                               ? 'border-orange-500 ring-2 ring-orange-500/30'
@@ -1380,7 +1417,11 @@ export function SettingsModal({
                     </label>
                     <select
                       value={localFontSize}
-                      onChange={(e) => setLocalFontSize(e.target.value)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setLocalFontSize(v);
+                        autoSavePatch({ reader_font_size: v });
+                      }}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                     >
                       <option value="14">14px ({t('settings.sizeSmall')})</option>
@@ -1392,31 +1433,14 @@ export function SettingsModal({
                 </>
               )}
 
-              <div className="flex items-center justify-between pt-2">
-                {saved ? (
+              {saved && (
+                <div className="pt-1">
                   <span className="text-xs text-emerald-600 font-medium">
                     {t('settings.saved')}
                   </span>
-                ) : (
-                  <span />
-                )}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    {t('feeds.cancel')}
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium cursor-pointer"
-                  >
-                    {t('settings.save')}
-                  </button>
                 </div>
-              </div>
-            </form>
+              )}
+            </div>
           )}
 
           {activeTab === 'rules' && (
