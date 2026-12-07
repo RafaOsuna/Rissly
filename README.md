@@ -219,3 +219,12 @@ Rissly automatically loads a local `.env` file if present (see `.env.example`).
 | `/` | Focus search bar |
 | `?` | Open Shortcuts in Settings |
 | `Esc` | Close modal or reader |
+
+---
+
+## License
+
+Copyright (C) 2026 Rafa Osuna.
+
+Rissly is free software licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
+You are free to use, self-host, modify, and redistribute it under the terms of AGPL-3.0, provided that you retain original copyright notices and make any modified source code (including network/SaaS deployments) available under the same license.
