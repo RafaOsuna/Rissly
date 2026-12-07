@@ -551,7 +551,7 @@ export default function App() {
 
       if (e.key === 'Escape') {
         if (activeModal) setActiveModal(null);
-        else setSelectedArticle(null);
+        else handleCloseReader();
         return;
       }
 
@@ -592,6 +592,7 @@ export default function App() {
     selectedArticle,
     handleRefreshAll,
     handleSelectArticle,
+    handleCloseReader,
     handleToggleRead,
     handleToggleStar,
     handleToggleReadLater,
@@ -607,6 +608,12 @@ export default function App() {
           recent: t('nav.recentlyRead'),
         }[selection.id] || t('nav.allArticles')
       : selection.label;
+
+  const isUnreadFilter =
+    unreadOnly || (selection.type === 'view' && selection.id === 'unread');
+  const visibleArticles = isUnreadFilter
+    ? articles.filter((a) => !a.is_read)
+    : articles;
 
   const nextUnreadArticle = (() => {
     if (!selectedArticle || articles.length === 0) return null;
@@ -839,7 +846,7 @@ export default function App() {
             }`}
           >
             <ArticleList
-              articles={articles}
+              articles={visibleArticles}
               loading={loadingArticles}
               viewMode={viewMode}
               selectedId={selectedArticle?.id}
