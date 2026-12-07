@@ -8,10 +8,17 @@ export default function AuthPage({
   hasUsers,
   googleEnabled,
   registrationOpen = true,
+  registrationMode,
   onAuthenticated,
 }) {
+  const effectiveMode = registrationMode || (registrationOpen ? 'open' : 'approval');
+  const isClosedForever = hasUsers && effectiveMode === 'closed';
+  const isClosedRegistration = hasUsers && effectiveMode === 'approval';
+
   const { lang, setLang, t } = useI18n();
-  const [mode, setMode] = useState(hasUsers ? 'login' : 'register');
+  const [mode, setMode] = useState(
+    !hasUsers ? 'register' : isClosedForever ? 'login' : 'login'
+  );
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,12 +27,19 @@ export default function AuthPage({
   const [pendingMsg, setPendingMsg] = useState('');
   const [googleNotice, setGoogleNotice] = useState(false);
 
-  const isClosedRegistration = hasUsers && !registrationOpen;
+  useEffect(() => {
+    if (isClosedForever && mode !== 'login') {
+      setMode('login');
+    }
+  }, [isClosedForever, mode]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('auth_pending') === '1') {
       setPendingMsg(t('auth.requestSubmitted'));
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (params.get('auth_closed') === '1') {
+      setError(t('auth.registrationClosed'));
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, [t]);
@@ -81,39 +95,41 @@ export default function AuthPage({
           </div>
         </div>
 
-        {/* Mode Switcher */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-              setPendingMsg('');
-            }}
-            className={`py-2 rounded-lg transition cursor-pointer ${
-              mode === 'login'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-          >
-            {t('auth.signIn')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError('');
-              setPendingMsg('');
-            }}
-            className={`py-2 rounded-lg transition cursor-pointer ${
-              mode === 'register'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-          >
-            {isClosedRegistration ? t('auth.requestAccess') : t('auth.register')}
-          </button>
-        </div>
+        {/* Mode Switcher (hidden when registration is completely closed) */}
+        {!isClosedForever && (
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError('');
+                setPendingMsg('');
+              }}
+              className={`py-2 rounded-lg transition cursor-pointer ${
+                mode === 'login'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {t('auth.signIn')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError('');
+                setPendingMsg('');
+              }}
+              className={`py-2 rounded-lg transition cursor-pointer ${
+                mode === 'register'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {isClosedRegistration ? t('auth.requestAccess') : t('auth.register')}
+            </button>
+          </div>
+        )}
 
         {!hasUsers && mode === 'register' && (
           <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/70 text-xs text-amber-800 dark:text-amber-300">

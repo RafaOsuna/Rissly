@@ -216,6 +216,13 @@ export default {
     statusActive: '已激活',
     statusPending: '待审批',
     approveUser: '批准',
+    regModeTitle: '用户注册策略',
+    regModeOpen: '开放注册',
+    regModeOpenHint: '任何人都可以自由注册。',
+    regModeApproval: '需管理员审批',
+    regModeApprovalHint: '提交申请后需管理员批准。',
+    regModeClosed: '完全关闭',
+    regModeClosedHint: '仅限现有用户；仅管理员可新建。',
     editProfileTitle: '修改邮箱和密码',
     currentPasswordLabel: '当前密码',
     newPasswordLabel: '新密码',
@@ -275,6 +282,8 @@ export default {
       '公开注册已关闭。提交申请后需等待管理员审核批准。',
     requestSubmitted:
       '注册申请已提交，管理员批准后即可登录。',
+    registrationClosed:
+      '新用户注册已关闭，仅限现有用户登录。',
     continueWithGoogle: '使用 Google 账号登录',
     googleNotConfigured: '此服务器尚未配置 Google 登录（请设置 GOOGLE_CLIENT_ID 和 GOOGLE_CLIENT_SECRET）。',
   },

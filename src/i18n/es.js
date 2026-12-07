@@ -216,6 +216,13 @@ export default {
     statusActive: 'Activo',
     statusPending: 'Pendiente',
     approveUser: 'Aprobar',
+    regModeTitle: 'Política de registro de usuarios',
+    regModeOpen: 'Abierto',
+    regModeOpenHint: 'Cualquiera puede crear una cuenta.',
+    regModeApproval: 'Con aprobación',
+    regModeApprovalHint: 'Piden el alta y el admin la aprueba.',
+    regModeClosed: 'Cerrado',
+    regModeClosedHint: 'Solo usuarios actuales; solo crea el admin.',
     editProfileTitle: 'Cambiar correo y contraseña',
     currentPasswordLabel: 'Contraseña actual',
     newPasswordLabel: 'Nueva contraseña',
@@ -275,6 +282,8 @@ export default {
       'El registro público está desactivado. Envía tu solicitud y el administrador revisará tu alta.',
     requestSubmitted:
       'Solicitud de alta enviada. Podrás iniciar sesión en cuanto el administrador la apruebe.',
+    registrationClosed:
+      'El alta de nuevos usuarios está cerrada. Solo pueden entrar los usuarios existentes.',
     continueWithGoogle: 'Continuar con Google',
     googleNotConfigured: 'El acceso con Google aún no está configurado en este servidor. Configura las variables GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET para activarlo.',
   },

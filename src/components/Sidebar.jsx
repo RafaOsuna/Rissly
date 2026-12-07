@@ -50,6 +50,7 @@ export default function Sidebar({
   onDeleteFeed,
   onRefreshFeed,
   onOpenSettings,
+  onOpenUsersSettings,
   onLogout,
 }) {
   const { t } = useI18n();
@@ -189,13 +190,35 @@ export default function Sidebar({
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {adminStats && (
+              <button
+                type="button"
+                onClick={onOpenUsersSettings || onOpenSettings}
+                title={`${adminStats.totalUsers} ${t('settings.tabUsers').toLowerCase()}${
+                  adminStats.pendingUsers > 0
+                    ? ` · ${adminStats.pendingUsers} ${t('settings.statusPending').toLowerCase()}`
+                    : ''
+                }`}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition cursor-pointer"
+              >
+                <Users className="w-3 h-3 text-slate-500 dark:text-slate-400" />
+                <span className="tabular-nums">{adminStats.totalUsers}</span>
+                {adminStats.pendingUsers > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold bg-amber-500 text-white tabular-nums">
+                    {adminStats.pendingUsers}
+                  </span>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Primary Actions: Manage Subscriptions (primary) + Add Feed (+) */}
@@ -441,34 +464,10 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onOpenSettings}
-            title={
-              adminStats
-                ? `${t('nav.settings')} · ${adminStats.totalUsers} ${t('settings.tabUsers').toLowerCase()}${
-                    adminStats.pendingUsers > 0
-                      ? ` (${adminStats.pendingUsers} ${t('settings.statusPending').toLowerCase()})`
-                      : ''
-                  }`
-                : t('nav.settings')
-            }
-            className="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            className="flex-1 flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
           >
-            <span className="flex items-center gap-2 min-w-0">
-              <Settings className="w-4 h-4 shrink-0" />
-              <span className="truncate">{t('nav.settings')}</span>
-            </span>
-            {adminStats && (
-              <span className="inline-flex items-center gap-1 shrink-0">
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
-                  <Users className="w-2.5 h-2.5" />
-                  {adminStats.totalUsers}
-                </span>
-                {adminStats.pendingUsers > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[18px] px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white tabular-nums">
-                    {adminStats.pendingUsers}
-                  </span>
-                )}
-              </span>
-            )}
+            <Settings className="w-4 h-4 shrink-0" />
+            <span>{t('nav.settings')}</span>
           </button>
           {onLogout && (
             <button

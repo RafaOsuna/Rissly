@@ -216,6 +216,13 @@ export default {
     statusActive: 'Active',
     statusPending: 'Pending',
     approveUser: 'Approve',
+    regModeTitle: 'User registration policy',
+    regModeOpen: 'Open',
+    regModeOpenHint: 'Anyone can register an account.',
+    regModeApproval: 'Approval required',
+    regModeApprovalHint: 'Visitors request access; admin approves.',
+    regModeClosed: 'Closed',
+    regModeClosedHint: 'Existing users only; admin creates accounts.',
     editProfileTitle: 'Update Email & Password',
     currentPasswordLabel: 'Current Password',
     newPasswordLabel: 'New Password',
@@ -275,6 +282,8 @@ export default {
       'Public registration is disabled. Submit a request and an administrator will review your account.',
     requestSubmitted:
       'Your access request has been submitted. You can sign in once an administrator approves it.',
+    registrationClosed:
+      'New user registration is closed. Only existing users can sign in.',
     continueWithGoogle: 'Continue with Google',
     googleNotConfigured: 'Google Sign-In is not configured on this server yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables to enable it.',
   },

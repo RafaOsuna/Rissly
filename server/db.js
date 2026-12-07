@@ -176,6 +176,7 @@ function seedDefaults(db) {
     show_reading_pane: 'true',
     mark_read_on_open: 'true',
     allow_public_registration: 'true',
+    registration_mode: 'open',
   };
 
   const insertSetting = db.prepare(

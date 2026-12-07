@@ -880,8 +880,9 @@ export function SettingsModal({
   const [saved, setSaved] = useState(false);
   const [allUsers, setAllUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
-  const [allowPublicReg, setAllowPublicReg] = useState(
-    settings.allow_public_registration !== 'false'
+  const [regMode, setRegMode] = useState(
+    settings.registration_mode ||
+      (settings.allow_public_registration === 'false' ? 'approval' : 'open')
   );
   const [savingRegSetting, setSavingRegSetting] = useState(false);
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -1603,45 +1604,61 @@ export function SettingsModal({
               {/* Admin: Registration Policy & All Registered Users */}
               {currentUser?.role === 'admin' && (
                 <div className="space-y-3">
-                  {/* Public Registration Toggle */}
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                        {t('settings.allowPublicRegistration')}
-                      </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('settings.allowPublicRegistrationHint')}
-                      </p>
+                  {/* Registration Mode Selector */}
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      {t('settings.regModeTitle')}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {[
+                        {
+                          id: 'open',
+                          label: t('settings.regModeOpen'),
+                          hint: t('settings.regModeOpenHint'),
+                        },
+                        {
+                          id: 'approval',
+                          label: t('settings.regModeApproval'),
+                          hint: t('settings.regModeApprovalHint'),
+                        },
+                        {
+                          id: 'closed',
+                          label: t('settings.regModeClosed'),
+                          hint: t('settings.regModeClosedHint'),
+                        },
+                      ].map((opt) => {
+                        const selected = regMode === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={savingRegSetting}
+                            onClick={async () => {
+                              const prev = regMode;
+                              setRegMode(opt.id);
+                              setSavingRegSetting(true);
+                              try {
+                                await onSave({ registration_mode: opt.id });
+                              } catch {
+                                setRegMode(prev);
+                              } finally {
+                                setSavingRegSetting(false);
+                              }
+                            }}
+                            className={`text-left p-2.5 rounded-xl border transition cursor-pointer disabled:opacity-60 ${
+                              selected
+                                ? 'border-orange-500 bg-orange-500/10 text-slate-900 dark:text-white'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
+                            }`}
+                          >
+                            <div className="text-xs font-semibold">{opt.label}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                              {opt.hint}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={allowPublicReg}
-                      disabled={savingRegSetting}
-                      onClick={async () => {
-                        const next = !allowPublicReg;
-                        setAllowPublicReg(next);
-                        setSavingRegSetting(true);
-                        try {
-                          await onSave({ allow_public_registration: String(next) });
-                        } catch {
-                          setAllowPublicReg(!next);
-                        } finally {
-                          setSavingRegSetting(false);
-                        }
-                      }}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-60 ${
-                        allowPublicReg
-                          ? 'bg-orange-500'
-                          : 'bg-slate-300 dark:bg-slate-700'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
-                          allowPublicReg ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
                   </div>
 
                   {/* Header + Create User Button */}

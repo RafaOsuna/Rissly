@@ -428,5 +428,29 @@ describe('Rissly Backend & API', () => {
       }),
     });
     assert.equal(blockedRes.status, 429);
+
+    // Closed registration mode blocks both signups and pending requests (403)
+    const setClosed = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ registration_mode: 'closed' }),
+    });
+    assert.equal(setClosed.status, 200);
+    const meClosed = await (await fetch(`${baseUrl}/api/auth/me`)).json();
+    assert.equal(meClosed.registrationMode, 'closed');
+    const regClosed = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.77' },
+      body: JSON.stringify({
+        username: 'closed_attempt',
+        password: 'password123',
+      }),
+    });
+    assert.equal(regClosed.status, 403);
+    await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ registration_mode: 'open' }),
+    });
   });
 });

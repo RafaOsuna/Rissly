@@ -216,6 +216,13 @@ export default {
     statusActive: 'Attivo',
     statusPending: 'In attesa',
     approveUser: 'Approva',
+    regModeTitle: 'Politica di registrazione',
+    regModeOpen: 'Aperta',
+    regModeOpenHint: 'Chiunque può registrarsi.',
+    regModeApproval: 'Con approvazione',
+    regModeApprovalHint: 'Richiesta approvata dall’admin.',
+    regModeClosed: 'Chiusa',
+    regModeClosedHint: 'Solo utenti esistenti; crea solo l’admin.',
     editProfileTitle: 'Modifica Email e Password',
     currentPasswordLabel: 'Password attuale',
     newPasswordLabel: 'Nuova password',
@@ -275,6 +282,8 @@ export default {
       'La registrazione pubblica è disabilitata. Invia una richiesta per ottenere l’approvazione dell’amministratore.',
     requestSubmitted:
       'Richiesta inviata. Potrai accedere non appena un amministratore l’avrà approvata.',
+    registrationClosed:
+      'La registrazione di nuovi utenti è chiusa. Possono accedere solo gli utenti esistenti.',
     continueWithGoogle: 'Continua con Google',
     googleNotConfigured: 'L’accesso con Google non è ancora configurato su questo server (imposta GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET).',
   },

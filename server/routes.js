@@ -791,7 +791,8 @@ export function createApiRouter(db) {
   router.patch('/settings', (req, res) => {
     const updates = req.body || {};
     if (
-      Object.prototype.hasOwnProperty.call(updates, 'allow_public_registration') &&
+      (Object.prototype.hasOwnProperty.call(updates, 'allow_public_registration') ||
+        Object.prototype.hasOwnProperty.call(updates, 'registration_mode')) &&
       req.user?.role !== 'admin'
     ) {
       return res.status(403).json({ error: 'Admin access required' });
@@ -801,6 +802,18 @@ export function createApiRouter(db) {
     );
     for (const [k, v] of Object.entries(updates)) {
       if (k === 'initial_seeded') continue;
+      if (k === 'registration_mode') {
+        const mode = v === 'approval' || v === 'closed' ? v : 'open';
+        upsert.run('registration_mode', mode);
+        upsert.run('allow_public_registration', mode === 'open' ? 'true' : 'false');
+        continue;
+      }
+      if (k === 'allow_public_registration' && !Object.prototype.hasOwnProperty.call(updates, 'registration_mode')) {
+        const isOpen = String(v) !== 'false';
+        upsert.run('allow_public_registration', isOpen ? 'true' : 'false');
+        upsert.run('registration_mode', isOpen ? 'open' : 'approval');
+        continue;
+      }
       upsert.run(String(k), String(v));
     }
     const rows = db.prepare('SELECT key, value FROM settings').all();

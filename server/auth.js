@@ -109,13 +109,27 @@ function isGoogleConfigured() {
   );
 }
 
-function isPublicRegistrationOpen(db) {
+function getRegistrationMode(db) {
   const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get();
-  if ((countRow?.cnt || 0) === 0) return true;
-  const row = db
+  if ((countRow?.cnt || 0) === 0) return 'open';
+  const modeRow = db
+    .prepare("SELECT value FROM settings WHERE key = 'registration_mode'")
+    .get();
+  if (
+    modeRow?.value === 'open' ||
+    modeRow?.value === 'approval' ||
+    modeRow?.value === 'closed'
+  ) {
+    return modeRow.value;
+  }
+  const legacyRow = db
     .prepare("SELECT value FROM settings WHERE key = 'allow_public_registration'")
     .get();
-  return row ? row.value !== 'false' : true;
+  return legacyRow?.value === 'false' ? 'approval' : 'open';
+}
+
+function isPublicRegistrationOpen(db) {
+  return getRegistrationMode(db) === 'open';
 }
 
 const REGISTER_WINDOW_MS = 60 * 60 * 1000;
@@ -144,11 +158,13 @@ export function createAuthRouter(db) {
   router.get('/me', (req, res) => {
     const user = getUserFromRequest(db, req);
     const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get();
+    const registrationMode = getRegistrationMode(db);
     res.json({
       user,
       hasUsers: (countRow?.cnt || 0) > 0,
       googleEnabled: isGoogleConfigured(),
-      registrationOpen: isPublicRegistrationOpen(db),
+      registrationOpen: registrationMode === 'open',
+      registrationMode,
     });
   });
 
@@ -160,6 +176,12 @@ export function createAuthRouter(db) {
       'unknown';
 
     const userCount = db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
+    const registrationMode = getRegistrationMode(db);
+    if (userCount > 0 && registrationMode === 'closed') {
+      return res.status(403).json({
+        error: 'Public registration and access requests are disabled',
+      });
+    }
     if (userCount > 0 && !checkRegisterRateLimit(registerAttemptsByIp, clientIp)) {
       return res.status(429).json({
         error: 'Too many registration attempts from this IP. Please try again later.',
@@ -199,9 +221,9 @@ export function createAuthRouter(db) {
       }
     }
 
-    const registrationOpen = isPublicRegistrationOpen(db);
     const role = userCount === 0 ? 'admin' : 'user';
-    const status = userCount === 0 || registrationOpen ? 'active' : 'pending';
+    const status =
+      userCount === 0 || registrationMode === 'open' ? 'active' : 'pending';
     if (status === 'pending') {
       const pendingCount =
         db
@@ -402,9 +424,13 @@ export function createAuthRouter(db) {
       if (!user) {
         const userCount =
           db.prepare('SELECT COUNT(*) AS cnt FROM users').get()?.cnt || 0;
-        const registrationOpen = isPublicRegistrationOpen(db);
+        const registrationMode = getRegistrationMode(db);
+        if (userCount > 0 && registrationMode === 'closed') {
+          return res.redirect('/?auth_closed=1');
+        }
         const role = userCount === 0 ? 'admin' : 'user';
-        const status = userCount === 0 || registrationOpen ? 'active' : 'pending';
+        const status =
+          userCount === 0 || registrationMode === 'open' ? 'active' : 'pending';
         let baseName = (profile.name || profile.email.split('@')[0] || 'user')
           .replace(/\s+/g, '_')
           .slice(0, 24);

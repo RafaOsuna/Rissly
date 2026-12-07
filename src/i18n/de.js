@@ -216,6 +216,13 @@ export default {
     statusActive: 'Aktiv',
     statusPending: 'Ausstehend',
     approveUser: 'Genehmigen',
+    regModeTitle: 'Registrierungsrichtlinie',
+    regModeOpen: 'Offen',
+    regModeOpenHint: 'Jeder kann sich registrieren.',
+    regModeApproval: 'Mit Genehmigung',
+    regModeApprovalHint: 'Anfragen werden vom Admin genehmigt.',
+    regModeClosed: 'Geschlossen',
+    regModeClosedHint: 'Nur bestehende Benutzer; Admin erstellt Konten.',
     editProfileTitle: 'E-Mail & Passwort ändern',
     currentPasswordLabel: 'Aktuelles Passwort',
     newPasswordLabel: 'Neues Passwort',
@@ -275,6 +282,8 @@ export default {
       'Die öffentliche Registrierung ist deaktiviert. Sende eine Anfrage zur Genehmigung durch einen Administrator.',
     requestSubmitted:
       'Deine Anfrage wurde gesendet. Du kannst dich anmelden, sobald ein Administrator sie genehmigt.',
+    registrationClosed:
+      'Die Registrierung neuer Benutzer ist geschlossen. Nur bestehende Benutzer können sich anmelden.',
     continueWithGoogle: 'Mit Google fortfahren',
     googleNotConfigured: 'Google-Anmeldung ist auf diesem Server noch nicht konfiguriert (GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET setzen).',
   },

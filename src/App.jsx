@@ -17,6 +17,7 @@ export default function App() {
     hasUsers: true,
     googleEnabled: false,
     registrationOpen: true,
+    registrationMode: 'open',
   });
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [overview, setOverview] = useState({
@@ -290,6 +291,8 @@ export default function App() {
           hasUsers: res.hasUsers,
           googleEnabled: res.googleEnabled,
           registrationOpen: res.registrationOpen !== false,
+          registrationMode:
+            res.registrationMode || (res.registrationOpen === false ? 'approval' : 'open'),
         });
       })
       .catch(() => {
@@ -711,11 +714,15 @@ export default function App() {
     await api.logout();
     setActiveModal(null);
     setSelectedArticle(null);
+    const nextMode =
+      overview.settings?.registration_mode ||
+      (overview.settings?.allow_public_registration === 'false' ? 'approval' : 'open');
     setAuthState((prev) => ({
       ...prev,
       user: null,
       hasUsers: true,
-      registrationOpen: overview.settings?.allow_public_registration !== 'false',
+      registrationOpen: nextMode === 'open',
+      registrationMode: nextMode,
     }));
   };
 
@@ -733,6 +740,7 @@ export default function App() {
         hasUsers={authState.hasUsers}
         googleEnabled={authState.googleEnabled}
         registrationOpen={authState.registrationOpen}
+        registrationMode={authState.registrationMode}
         onAuthenticated={(user) =>
           setAuthState((prev) => ({ ...prev, user, hasUsers: true }))
         }
@@ -775,6 +783,7 @@ export default function App() {
         }}
         onRefreshFeed={handleRefreshFeed}
         onOpenSettings={() => setActiveModal('settings')}
+        onOpenUsersSettings={() => setActiveModal('settings-users')}
         onLogout={handleLogout}
       />
 
@@ -942,9 +951,17 @@ export default function App() {
         />
       )}
 
-      {(activeModal === 'settings' || activeModal === 'settings-shortcuts') && (
+      {(activeModal === 'settings' ||
+        activeModal === 'settings-shortcuts' ||
+        activeModal === 'settings-users') && (
         <SettingsModal
-          initialTab={activeModal === 'settings-shortcuts' ? 'shortcuts' : 'general'}
+          initialTab={
+            activeModal === 'settings-shortcuts'
+              ? 'shortcuts'
+              : activeModal === 'settings-users'
+                ? 'users'
+                : 'general'
+          }
           settings={overview.settings}
           folders={overview.folders}
           feeds={overview.feeds}
