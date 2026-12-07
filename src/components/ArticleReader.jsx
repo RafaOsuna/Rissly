@@ -222,20 +222,17 @@ export default function ArticleReader({
           <button
             type="button"
             onClick={() => onToggleRead(article)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
-              article.is_read
-                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
-                : 'bg-orange-500/15 text-orange-600 dark:text-orange-400 hover:bg-orange-500/25'
+            title={`${article.is_read ? t('articles.markUnread') : t('articles.markRead')} (m)`}
+            aria-label={article.is_read ? t('articles.markUnread') : t('articles.markRead')}
+            className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer ${
+              article.is_read ? 'text-emerald-500' : 'text-orange-500'
             }`}
           >
             {article.is_read ? (
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 className="w-4 h-4" />
             ) : (
-              <Circle className="w-3.5 h-3.5" />
+              <Circle className="w-4 h-4" />
             )}
-            <span>
-              {article.is_read ? t('articles.markUnread') : t('articles.markRead')}
-            </span>
           </button>
           <button
             type="button"
@@ -293,10 +290,11 @@ export default function ArticleReader({
             <button
               type="button"
               onClick={onNextUnread}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 mr-1 rounded-lg text-xs font-medium bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
+              title={t('articles.nextUnread')}
+              aria-label={t('articles.nextUnread')}
+              className="p-1.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 hover:bg-orange-500/15 text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 transition cursor-pointer"
             >
-              <span>{t('articles.nextUnread')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           )}
 
