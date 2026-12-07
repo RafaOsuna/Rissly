@@ -150,6 +150,20 @@ function initSchema(db) {
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS user_article_states (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+      is_read INTEGER NOT NULL DEFAULT 0,
+      read_at TEXT,
+      is_starred INTEGER NOT NULL DEFAULT 0,
+      is_read_later INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, article_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_uas_user_read ON user_article_states(user_id, is_read);
+    CREATE INDEX IF NOT EXISTS idx_uas_user_starred ON user_article_states(user_id, is_starred);
+    CREATE INDEX IF NOT EXISTS idx_uas_user_read_later ON user_article_states(user_id, is_read_later);
   `);
 
   // Safe migration for api_password_hash and status on existing databases
@@ -159,6 +173,23 @@ function initSchema(db) {
   }
   if (!userCols.some((c) => c.name === 'status')) {
     db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+  }
+
+  // One-time migration: copy legacy global article states to first user if user_article_states is empty
+  const uasCount =
+    db.prepare('SELECT COUNT(*) AS cnt FROM user_article_states').get()?.cnt || 0;
+  if (uasCount === 0) {
+    const firstUser = db
+      .prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1')
+      .get();
+    if (firstUser) {
+      db.prepare(
+        `INSERT OR IGNORE INTO user_article_states (user_id, article_id, is_read, read_at, is_starred, is_read_later)
+         SELECT ?, id, is_read, read_at, is_starred, is_read_later
+         FROM articles
+         WHERE is_read = 1 OR is_starred = 1 OR is_read_later = 1`
+      ).run(firstUser.id);
+    }
   }
 }
 

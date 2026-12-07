@@ -362,6 +362,33 @@ export default function App() {
     }
   }, [refreshing, overview.feeds, loadOverview, loadArticles]);
 
+  const autoRefreshedUserRef = useRef(null);
+  const handleRefreshAllRef = useRef(handleRefreshAll);
+  handleRefreshAllRef.current = handleRefreshAll;
+
+  // Refresh all feeds once when a user logs in / opens the app
+  useEffect(() => {
+    if (
+      authState.user &&
+      overview.feeds.length > 0 &&
+      autoRefreshedUserRef.current !== authState.user.id
+    ) {
+      autoRefreshedUserRef.current = authState.user.id;
+      handleRefreshAllRef.current?.();
+    }
+  }, [authState.user, overview.feeds.length]);
+
+  // Periodically refresh feeds according to refresh_interval setting (minutes)
+  useEffect(() => {
+    if (!authState.user || overview.feeds.length === 0) return;
+    const minutes = Number(overview.settings?.refresh_interval ?? 15);
+    if (!Number.isFinite(minutes) || minutes <= 0) return;
+    const timer = setInterval(() => {
+      handleRefreshAllRef.current?.();
+    }, minutes * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [authState.user, overview.feeds.length, overview.settings?.refresh_interval]);
+
   const handleRefreshFeed = async (feedId) => {
     await api.refreshFeed(feedId);
     await Promise.all([loadOverview(), loadArticles()]);
@@ -712,6 +739,7 @@ export default function App() {
 
   const handleLogout = async () => {
     await api.logout();
+    autoRefreshedUserRef.current = null;
     setActiveModal(null);
     setSelectedArticle(null);
     const nextMode =

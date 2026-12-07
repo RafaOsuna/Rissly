@@ -199,7 +199,7 @@ describe('Rissly Backend & API', () => {
     });
 
     const updated = db
-      .prepare('SELECT is_starred FROM articles WHERE id = ?')
+      .prepare('SELECT is_starred FROM user_article_states WHERE article_id = ? LIMIT 1')
       .get(articleId);
     assert.equal(updated.is_starred, 1);
   });
@@ -452,5 +452,72 @@ describe('Rissly Backend & API', () => {
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({ registration_mode: 'open' }),
     });
+  });
+
+  it('Read/unread article states are isolated per user', async () => {
+    // Seed an article directly so both users can test independent read states
+    const feedRow = db.prepare('SELECT id FROM feeds LIMIT 1').get();
+    assert.ok(feedRow);
+    const ins = db
+      .prepare(
+        `INSERT INTO articles (feed_id, guid, title, url, summary)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(
+        feedRow.id,
+        'per-user-isolation-guid',
+        'Per-User Isolation Article',
+        'https://example.com/isolation',
+        'Test summary'
+      );
+    const articleId = Number(ins.lastInsertRowid);
+
+    // Log in as pendinguser (normal user)
+    const loginUser = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'pendinguser',
+        password: 'password123',
+      }),
+    });
+    const normalCookie = loginUser.headers.get('set-cookie').split(';')[0];
+
+    const adminBefore = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: adminCookie } })
+    ).json();
+    const userBefore = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: normalCookie } })
+    ).json();
+    assert.ok(adminBefore.counts.unread >= 1);
+    assert.ok(userBefore.counts.unread >= 1);
+
+    // Admin marks the article as read
+    const patchRes = await fetch(`${baseUrl}/api/articles/${articleId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ is_read: true }),
+    });
+    assert.equal(patchRes.status, 200);
+    const patchBody = await patchRes.json();
+    assert.equal(patchBody.is_read, true);
+
+    // Admin unread count decreases by 1; normal user unread count stays unchanged
+    const adminAfter = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: adminCookie } })
+    ).json();
+    const userAfter = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: normalCookie } })
+    ).json();
+    assert.equal(adminAfter.counts.unread, adminBefore.counts.unread - 1);
+    assert.equal(userAfter.counts.unread, userBefore.counts.unread);
+
+    // Normal user still sees the article as unread in GET /api/articles?unreadOnly=true
+    const userArticles = await (
+      await fetch(`${baseUrl}/api/articles?unreadOnly=true`, {
+        headers: { Cookie: normalCookie },
+      })
+    ).json();
+    assert.ok(userArticles.articles.some((a) => a.id === articleId && !a.is_read));
   });
 });

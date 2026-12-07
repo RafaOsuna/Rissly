@@ -226,15 +226,23 @@ export function applyRulesToArticle(db, article) {
     if (!matched) continue;
 
     if (rule.action_type === 'star') {
-      db.prepare('UPDATE articles SET is_starred = 1 WHERE id = ?').run(article.id);
+      db.prepare(
+        `INSERT INTO user_article_states (user_id, article_id, is_starred)
+         SELECT id, ?, 1 FROM users WHERE status = 'active'
+         ON CONFLICT(user_id, article_id) DO UPDATE SET is_starred = 1`
+      ).run(article.id);
     } else if (rule.action_type === 'mark_read') {
       db.prepare(
-        "UPDATE articles SET is_read = 1, read_at = datetime('now') WHERE id = ?"
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         SELECT id, ?, 1, datetime('now') FROM users WHERE status = 'active'
+         ON CONFLICT(user_id, article_id) DO UPDATE SET is_read = 1, read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
       ).run(article.id);
     } else if (rule.action_type === 'read_later') {
-      db.prepare('UPDATE articles SET is_read_later = 1 WHERE id = ?').run(
-        article.id
-      );
+      db.prepare(
+        `INSERT INTO user_article_states (user_id, article_id, is_read_later)
+         SELECT id, ?, 1 FROM users WHERE status = 'active'
+         ON CONFLICT(user_id, article_id) DO UPDATE SET is_read_later = 1`
+      ).run(article.id);
     } else if (rule.action_type === 'tag' && rule.action_tag_id) {
       db.prepare(
         'INSERT OR IGNORE INTO article_tags (article_id, tag_id) VALUES (?, ?)'

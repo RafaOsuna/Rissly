@@ -158,6 +158,7 @@ export function createApiRouter(db) {
 
   // Overview: folders, feeds with unread counts, tags, smart counts, settings
   router.get('/overview', (req, res) => {
+    const userId = req.user.id;
     const folders = db
       .prepare('SELECT * FROM folders ORDER BY position, name')
       .all();
@@ -165,11 +166,14 @@ export function createApiRouter(db) {
     const feeds = db
       .prepare(
         `SELECT f.*,
-          (SELECT COUNT(*) FROM articles a WHERE a.feed_id = f.id AND a.is_read = 0) AS unread_count
+          (SELECT COUNT(*)
+           FROM articles a
+           LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
+           WHERE a.feed_id = f.id AND COALESCE(uas.is_read, 0) = 0) AS unread_count
          FROM feeds f
          ORDER BY f.title COLLATE NOCASE`
       )
-      .all();
+      .all(userId);
 
     const tags = db
       .prepare(
@@ -184,13 +188,14 @@ export function createApiRouter(db) {
       .prepare(
         `SELECT
           COUNT(*) AS total,
-          SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END) AS unread,
-          SUM(CASE WHEN is_starred = 1 THEN 1 ELSE 0 END) AS starred,
-          SUM(CASE WHEN is_read_later = 1 THEN 1 ELSE 0 END) AS read_later,
-          SUM(CASE WHEN is_read = 1 THEN 1 ELSE 0 END) AS recent
-         FROM articles`
+          SUM(CASE WHEN COALESCE(uas.is_read, 0) = 0 THEN 1 ELSE 0 END) AS unread,
+          SUM(CASE WHEN COALESCE(uas.is_starred, 0) = 1 THEN 1 ELSE 0 END) AS starred,
+          SUM(CASE WHEN COALESCE(uas.is_read_later, 0) = 1 THEN 1 ELSE 0 END) AS read_later,
+          SUM(CASE WHEN COALESCE(uas.is_read, 0) = 1 THEN 1 ELSE 0 END) AS recent
+         FROM articles a
+         LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?`
       )
-      .get();
+      .get(userId);
 
     const settingsRows = db.prepare('SELECT key, value FROM settings').all();
     const settings = {};
@@ -316,10 +321,13 @@ export function createApiRouter(db) {
       const updatedFeed = db
         .prepare(
           `SELECT f.*,
-            (SELECT COUNT(*) FROM articles a WHERE a.feed_id = f.id AND a.is_read = 0) AS unread_count
+            (SELECT COUNT(*)
+             FROM articles a
+             LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
+             WHERE a.feed_id = f.id AND COALESCE(uas.is_read, 0) = 0) AS unread_count
            FROM feeds f WHERE f.id = ?`
         )
-        .get(newFeed.id);
+        .get(req.user.id, newFeed.id);
 
       res.status(201).json({ feed: updatedFeed, addedArticles: refreshResult.added });
     } catch (err) {
@@ -384,17 +392,18 @@ export function createApiRouter(db) {
       offset = '0',
     } = req.query;
 
+    const userId = req.user.id;
     const conditions = [];
     const params = [];
 
     if (view === 'unread') {
-      conditions.push('a.is_read = 0');
+      conditions.push('COALESCE(uas.is_read, 0) = 0');
     } else if (view === 'starred') {
-      conditions.push('a.is_starred = 1');
+      conditions.push('COALESCE(uas.is_starred, 0) = 1');
     } else if (view === 'read_later') {
-      conditions.push('a.is_read_later = 1');
+      conditions.push('COALESCE(uas.is_read_later, 0) = 1');
     } else if (view === 'recent') {
-      conditions.push('a.is_read = 1');
+      conditions.push('COALESCE(uas.is_read, 0) = 1');
     }
 
     if (feedId) {
@@ -415,7 +424,7 @@ export function createApiRouter(db) {
     }
 
     if (unreadOnly === 'true' && view !== 'unread' && view !== 'recent') {
-      conditions.push('a.is_read = 0');
+      conditions.push('COALESCE(uas.is_read, 0) = 0');
     }
 
     if (q && String(q).trim()) {
@@ -430,7 +439,7 @@ export function createApiRouter(db) {
       conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const orderBy =
       view === 'recent'
-        ? 'a.read_at DESC, a.published_at DESC'
+        ? 'uas.read_at DESC, a.published_at DESC'
         : sort === 'oldest'
           ? 'a.published_at ASC'
           : 'a.published_at DESC';
@@ -440,14 +449,20 @@ export function createApiRouter(db) {
 
     const rows = db
       .prepare(
-        `SELECT a.*, f.title AS feed_title, f.favicon_url AS feed_favicon, f.site_url AS feed_site_url
+        `SELECT a.*,
+          COALESCE(uas.is_read, 0) AS is_read,
+          uas.read_at AS read_at,
+          COALESCE(uas.is_starred, 0) AS is_starred,
+          COALESCE(uas.is_read_later, 0) AS is_read_later,
+          f.title AS feed_title, f.favicon_url AS feed_favicon, f.site_url AS feed_site_url
          FROM articles a
          JOIN feeds f ON f.id = a.feed_id
+         LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
          ${whereClause}
          ORDER BY ${orderBy}
          LIMIT ? OFFSET ?`
       )
-      .all(...params, lim, off);
+      .all(userId, ...params, lim, off);
 
     // Attach tags for returned articles
     const articleIds = rows.map((r) => r.id);
@@ -487,36 +502,64 @@ export function createApiRouter(db) {
 
   router.patch('/articles/:id', (req, res) => {
     const id = Number(req.params.id);
+    const userId = req.user.id;
     const article = db.prepare('SELECT * FROM articles WHERE id = ?').get(id);
     if (!article) return res.status(404).json({ error: 'Article not found' });
 
-    const updates = [];
-    const params = [];
+    const cur = db
+      .prepare(
+        'SELECT is_read, read_at, is_starred, is_read_later FROM user_article_states WHERE user_id = ? AND article_id = ?'
+      )
+      .get(userId, id) || {
+      is_read: 0,
+      read_at: null,
+      is_starred: 0,
+      is_read_later: 0,
+    };
 
-    if (req.body?.is_read !== undefined) {
-      const val = req.body.is_read ? 1 : 0;
-      updates.push('is_read = ?');
-      params.push(val);
-      updates.push('read_at = ?');
-      params.push(val ? new Date().toISOString() : null);
-    }
-    if (req.body?.is_starred !== undefined) {
-      updates.push('is_starred = ?');
-      params.push(req.body.is_starred ? 1 : 0);
-    }
-    if (req.body?.is_read_later !== undefined) {
-      updates.push('is_read_later = ?');
-      params.push(req.body.is_read_later ? 1 : 0);
-    }
+    const nextRead =
+      req.body?.is_read !== undefined ? (req.body.is_read ? 1 : 0) : cur.is_read;
+    const nextReadAt =
+      req.body?.is_read !== undefined
+        ? nextRead
+          ? new Date().toISOString()
+          : null
+        : cur.read_at;
+    const nextStarred =
+      req.body?.is_starred !== undefined
+        ? req.body.is_starred
+          ? 1
+          : 0
+        : cur.is_starred;
+    const nextReadLater =
+      req.body?.is_read_later !== undefined
+        ? req.body.is_read_later
+          ? 1
+          : 0
+        : cur.is_read_later;
 
-    if (updates.length > 0) {
-      db.prepare(`UPDATE articles SET ${updates.join(', ')} WHERE id = ?`).run(
-        ...params,
-        id
-      );
-    }
+    db.prepare(
+      `INSERT INTO user_article_states (user_id, article_id, is_read, read_at, is_starred, is_read_later)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, article_id) DO UPDATE SET
+         is_read = excluded.is_read,
+         read_at = excluded.read_at,
+         is_starred = excluded.is_starred,
+         is_read_later = excluded.is_read_later`
+    ).run(userId, id, nextRead, nextReadAt, nextStarred, nextReadLater);
 
-    const updated = db.prepare('SELECT * FROM articles WHERE id = ?').get(id);
+    const updated = db
+      .prepare(
+        `SELECT a.*,
+          COALESCE(uas.is_read, 0) AS is_read,
+          uas.read_at AS read_at,
+          COALESCE(uas.is_starred, 0) AS is_starred,
+          COALESCE(uas.is_read_later, 0) AS is_read_later
+         FROM articles a
+         LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
+         WHERE a.id = ?`
+      )
+      .get(userId, id);
     res.json({
       ...updated,
       is_read: Boolean(updated.is_read),
@@ -550,26 +593,43 @@ export function createApiRouter(db) {
 
   router.post('/articles/mark-all-read', (req, res) => {
     const { feedId, folderId, tagId } = req.body || {};
+    const userId = req.user.id;
     const now = new Date().toISOString();
 
     if (feedId) {
       db.prepare(
-        'UPDATE articles SET is_read = 1, read_at = ? WHERE feed_id = ? AND is_read = 0'
-      ).run(now, Number(feedId));
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         SELECT ?, id, 1, ? FROM articles WHERE feed_id = ?
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_read = 1,
+           read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
+      ).run(userId, now, Number(feedId));
     } else if (folderId) {
       db.prepare(
-        `UPDATE articles SET is_read = 1, read_at = ?
-         WHERE is_read = 0 AND feed_id IN (SELECT id FROM feeds WHERE folder_id = ?)`
-      ).run(now, Number(folderId));
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         SELECT ?, id, 1, ? FROM articles
+         WHERE feed_id IN (SELECT id FROM feeds WHERE folder_id = ?)
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_read = 1,
+           read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
+      ).run(userId, now, Number(folderId));
     } else if (tagId) {
       db.prepare(
-        `UPDATE articles SET is_read = 1, read_at = ?
-         WHERE is_read = 0 AND id IN (SELECT article_id FROM article_tags WHERE tag_id = ?)`
-      ).run(now, Number(tagId));
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         SELECT ?, id, 1, ? FROM articles
+         WHERE id IN (SELECT article_id FROM article_tags WHERE tag_id = ?)
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_read = 1,
+           read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
+      ).run(userId, now, Number(tagId));
     } else {
       db.prepare(
-        'UPDATE articles SET is_read = 1, read_at = ? WHERE is_read = 0'
-      ).run(now);
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         SELECT ?, id, 1, ? FROM articles
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_read = 1,
+           read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
+      ).run(userId, now);
     }
 
     res.json({ ok: true });

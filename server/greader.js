@@ -87,7 +87,7 @@ function formatArticleAsGreaderItem(row, folderName) {
   };
 }
 
-function buildStreamQuery(db, queryParams) {
+function buildStreamQuery(db, queryParams, userId) {
   const { s, xt, ot, nt, r, n = '50', c = '0' } = queryParams;
   const conditions = [];
   const params = [];
@@ -104,9 +104,9 @@ function buildStreamQuery(db, queryParams) {
         params.push(feedKey);
       }
     } else if (stream.endsWith('/state/com.google/starred')) {
-      conditions.push('a.is_starred = 1');
+      conditions.push('COALESCE(uas.is_starred, 0) = 1');
     } else if (stream.endsWith('/state/com.google/read')) {
-      conditions.push('a.is_read = 1');
+      conditions.push('COALESCE(uas.is_read, 0) = 1');
     } else if (stream.includes('/label/')) {
       const label = stream.split('/label/')[1];
       conditions.push(
@@ -117,7 +117,7 @@ function buildStreamQuery(db, queryParams) {
   }
 
   if (xt && String(xt).endsWith('/state/com.google/read')) {
-    conditions.push('a.is_read = 0');
+    conditions.push('COALESCE(uas.is_read, 0) = 0');
   }
 
   if (ot) {
@@ -139,15 +139,21 @@ function buildStreamQuery(db, queryParams) {
 
   const rows = db
     .prepare(
-      `SELECT a.*, f.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
+      `SELECT a.*,
+        COALESCE(uas.is_read, 0) AS is_read,
+        uas.read_at AS read_at,
+        COALESCE(uas.is_starred, 0) AS is_starred,
+        COALESCE(uas.is_read_later, 0) AS is_read_later,
+        f.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
        FROM articles a
        JOIN feeds f ON f.id = a.feed_id
        LEFT JOIN folders fol ON fol.id = f.folder_id
+       LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
        ${whereClause}
        ORDER BY a.published_at ${orderDir}, a.id ${orderDir}
        LIMIT ? OFFSET ?`
     )
-    .all(...params, limit, offset);
+    .all(userId, ...params, limit, offset);
 
   return { rows, nextContinuation: rows.length === limit ? String(offset + limit) : undefined };
 }
@@ -327,17 +333,19 @@ export function createGreaderRouter(db) {
     res.json({ tags: list });
   });
 
-  router.get('/reader/api/0/unread-count', (_req, res) => {
+  router.get('/reader/api/0/unread-count', (req, res) => {
     const rows = db
       .prepare(
         `SELECT f.id,
           COUNT(a.id) AS unread_count,
           MAX(a.published_at) AS newest_at
          FROM feeds f
-         LEFT JOIN articles a ON a.feed_id = f.id AND a.is_read = 0
+         LEFT JOIN articles a ON a.feed_id = f.id
+         LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
+         WHERE a.id IS NULL OR COALESCE(uas.is_read, 0) = 0
          GROUP BY f.id`
       )
-      .all();
+      .all(req.user.id);
 
     const unreadcounts = rows
       .filter((r) => r.unread_count > 0)
@@ -353,7 +361,7 @@ export function createGreaderRouter(db) {
   });
 
   router.get('/reader/api/0/stream/items/ids', (req, res) => {
-    const { rows, nextContinuation } = buildStreamQuery(db, req.query);
+    const { rows, nextContinuation } = buildStreamQuery(db, req.query, req.user.id);
     const itemRefs = rows.map((r) => {
       const pubMs = new Date(r.published_at).getTime() || Date.now();
       return {
@@ -371,10 +379,14 @@ export function createGreaderRouter(db) {
   const handleStreamContents = (req, res) => {
     const streamParam =
       req.params[0] || req.params.splat || req.query.s || 'user/-/state/com.google/reading-list';
-    const { rows, nextContinuation } = buildStreamQuery(db, {
-      ...req.query,
-      s: streamParam,
-    });
+    const { rows, nextContinuation } = buildStreamQuery(
+      db,
+      {
+        ...req.query,
+        s: streamParam,
+      },
+      req.user.id
+    );
 
     const payload = {
       direction: 'ltr',
@@ -402,13 +414,19 @@ export function createGreaderRouter(db) {
     const placeholders = ids.map(() => '?').join(',');
     const rows = db
       .prepare(
-        `SELECT a.*, f.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
+        `SELECT a.*,
+          COALESCE(uas.is_read, 0) AS is_read,
+          uas.read_at AS read_at,
+          COALESCE(uas.is_starred, 0) AS is_starred,
+          COALESCE(uas.is_read_later, 0) AS is_read_later,
+          f.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
          FROM articles a
          JOIN feeds f ON f.id = a.feed_id
          LEFT JOIN folders fol ON fol.id = f.folder_id
+         LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
          WHERE a.id IN (${placeholders})`
       )
-      .all(...ids);
+      .all(req.user.id, ...ids);
 
     res.json({
       id: 'user/-/state/com.google/reading-list',
@@ -424,30 +442,35 @@ export function createGreaderRouter(db) {
     const removeTags = toArray(req.body?.r).map(String);
 
     if (ids.length > 0) {
-      const placeholders = ids.map(() => '?').join(',');
       const now = new Date().toISOString();
+      const userId = req.user.id;
+      const upsertRead = db.prepare(
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_read = excluded.is_read,
+           read_at = excluded.read_at`
+      );
+      const upsertStar = db.prepare(
+        `INSERT INTO user_article_states (user_id, article_id, is_starred)
+         VALUES (?, ?, ?)
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_starred = excluded.is_starred`
+      );
 
       for (const tag of addTags) {
         if (tag.endsWith('/state/com.google/read')) {
-          db.prepare(
-            `UPDATE articles SET is_read = 1, read_at = ? WHERE id IN (${placeholders})`
-          ).run(now, ...ids);
+          for (const id of ids) upsertRead.run(userId, id, 1, now);
         } else if (tag.endsWith('/state/com.google/starred')) {
-          db.prepare(
-            `UPDATE articles SET is_starred = 1 WHERE id IN (${placeholders})`
-          ).run(...ids);
+          for (const id of ids) upsertStar.run(userId, id, 1);
         }
       }
 
       for (const tag of removeTags) {
         if (tag.endsWith('/state/com.google/read')) {
-          db.prepare(
-            `UPDATE articles SET is_read = 0, read_at = NULL WHERE id IN (${placeholders})`
-          ).run(...ids);
+          for (const id of ids) upsertRead.run(userId, id, 0, null);
         } else if (tag.endsWith('/state/com.google/starred')) {
-          db.prepare(
-            `UPDATE articles SET is_starred = 0 WHERE id IN (${placeholders})`
-          ).run(...ids);
+          for (const id of ids) upsertStar.run(userId, id, 0);
         }
       }
     }
@@ -458,26 +481,39 @@ export function createGreaderRouter(db) {
   router.post('/reader/api/0/mark-all-as-read', (req, res) => {
     const s = String(req.body?.s || '');
     const now = new Date().toISOString();
+    const userId = req.user.id;
 
     if (s.startsWith('feed/')) {
       const feedKey = s.slice(5);
       if (/^\d+$/.test(feedKey)) {
         db.prepare(
-          'UPDATE articles SET is_read = 1, read_at = ? WHERE feed_id = ? AND is_read = 0'
-        ).run(now, Number(feedKey));
+          `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+           SELECT ?, id, 1, ? FROM articles WHERE feed_id = ?
+           ON CONFLICT(user_id, article_id) DO UPDATE SET
+             is_read = 1,
+             read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
+        ).run(userId, now, Number(feedKey));
       }
     } else if (s.includes('/label/')) {
       const label = s.split('/label/')[1];
       db.prepare(
-        `UPDATE articles SET is_read = 1, read_at = ?
-         WHERE is_read = 0 AND feed_id IN (
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         SELECT ?, id, 1, ? FROM articles
+         WHERE feed_id IN (
            SELECT f.id FROM feeds f JOIN folders fol ON fol.id = f.folder_id WHERE fol.name = ?
-         )`
-      ).run(now, label);
+         )
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_read = 1,
+           read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
+      ).run(userId, now, label);
     } else {
       db.prepare(
-        'UPDATE articles SET is_read = 1, read_at = ? WHERE is_read = 0'
-      ).run(now);
+        `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
+         SELECT ?, id, 1, ? FROM articles
+         ON CONFLICT(user_id, article_id) DO UPDATE SET
+           is_read = 1,
+           read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
+      ).run(userId, now);
     }
 
     res.type('text/plain').send('OK');
