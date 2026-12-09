@@ -39,12 +39,16 @@
 ## Features
 
 - **RSS & Atom Support + Auto-Discovery**: Paste any website URL and Rissly automatically detects its RSS/Atom feed.
-- **Access Control & Multi-User Support**:
+- **Access Control & Full Multi-User Isolation**:
   - Local registration & sign-in (`scrypt` password hashing + HTTP-only sessions) and **Google OAuth 2.0** (*Continue with Google*).
-  - **Per-User Article States**: Read, starred, and read-later states are isolated per user so each account keeps its own independent unread articles and counts.
+  - **Full Per-User Multi-Tenancy**: Subscriptions (including custom feed titles), folders, tags, automation rules, OPML import/export, UI/reading preferences, and article states (read, starred, read-later) are completely isolated per user while sharing canonical feed fetching under the hood.
   - **3 Registration Policies** (in **Settings → Users**): *Open*, *Approval required* (visitors submit access requests with per-IP rate limiting and pending cap), and *Closed* (existing users only).
   - First registered user automatically receives **Administrator** privileges (`admin`) with live user & pending counters in the sidebar header, direct user creation, and request approval/rejection controls.
   - Users can update their email, password, and dedicated **Mobile Sync App Password**.
+- **Podcasts & Media Enclosures (Audio / Video)**:
+  - Automatic extraction of audio and video enclosures from `<enclosure>` and `<media:content>` tags (plus `itunes:image` artwork).
+  - **Persistent Podcast Mini-Player**: Bottom audio player with Play/Pause, `-15s` / `+30s` skip, seekable progress bar, and playback speed selector (`1x`–`2x`) while browsing other feeds.
+  - Inline `<video>` player and direct media download in the article reader, plus media badges in article lists and enclosure support in `/api/greader.php`.
 - **Smart Views & Reading Workflows**:
   - Smart Views: *All Articles*, *Unread*, *Starred*, *Read Later*, *Recently Read*.
   - Clear **Show all | Unread only** segmented filter in the top bar (immediately hides read articles from the central stream when *Unread only* is active).
@@ -54,8 +58,11 @@
   - **Automation Rules** (automatically star, tag, mark as read, or save for later based on keywords, author, or feed).
   - **Customizable Share Menu**: Copy link, Copy title & link, System share, Email, WhatsApp, Telegram, X / Twitter, LinkedIn, Reddit, and Bluesky (individually toggleable in **Settings → General**).
   - Instant search, sort order, and keyboard shortcuts (`j`/`k`, `m`, `s`, `b`, `o`/`v`, `r`, `/`, `?`).
-- **Dedicated Subscription Management**:
-  - Clean management modal outside Settings with separate tabs for **Feeds** (search, status, rename, move folder, refresh, unsubscribe), **Folders** (create, rename, delete, feed counts), and **Import / Export** (OPML 2.0) — keeping the left sidebar safe from accidental deletions.
+- **Dedicated Subscription Management & Feed Health**:
+  - Clean management modal outside Settings with separate tabs for **Feeds** (search, health filter pills, rename, move folder, refresh, unsubscribe), **Folders** (create, rename, delete, feed counts), and **Import / Export** (OPML 2.0) — keeping the left sidebar safe from accidental deletions.
+  - **Feed Health Monitoring**: Tracks consecutive fetch errors and last article timestamps, classifying feeds as *Healthy*, *Warning* (1–2 errors), *Failing* (3+ errors), or *Inactive* (>90 days without new posts).
+- **Progressive Web App (PWA) & Offline Reading**:
+  - Installable as a standalone app (`manifest.webmanifest` + app icons) with a Service Worker (`sw.js`) that caches the app shell and recently fetched articles/feeds for offline reading.
 - **Rich Customization, Themes & Instant Auto-Save**:
   - **5 UI Themes**: *Floating Bento & Glass*, *Editorial Minimal*, *Modern Magazine*, *Compact Pro / Swiss*, and *Classic*, plus Light & Dark modes and **8 Accent Colors**.
   - **Instant Auto-Save**: Every General, Interface, and Reading option saves automatically on change.
