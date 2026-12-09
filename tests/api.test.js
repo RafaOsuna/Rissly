@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { resetDbForTests } from '../server/db.js';
 import { createApp } from '../server/index.js';
-import { parseOpml, generateOpml, applyRulesToArticle } from '../server/feedService.js';
+import { parseOpml, generateOpml, applyRulesToArticle, computeFeedHealth } from '../server/feedService.js';
 
 describe('Rissly Backend & API', () => {
   let db;
@@ -531,5 +531,134 @@ describe('Rissly Backend & API', () => {
       await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: normalCookie } })
     ).json();
     assert.equal(userAfterMarkAll.counts.unread, 0);
+  });
+
+  it('Multitenancy isolates folders, subscriptions, tags, rules, and settings per user', async () => {
+    const loginUser = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'pendinguser',
+        password: 'password123',
+      }),
+    });
+    const normalCookie = loginUser.headers.get('set-cookie').split(';')[0];
+
+    // 1. Folders are isolated and two users can have folders with the same name
+    const fAdminRes = await fetch(`${baseUrl}/api/folders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'SharedNameFolder' }),
+    });
+    assert.equal(fAdminRes.status, 201);
+
+    const fUserRes = await fetch(`${baseUrl}/api/folders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: normalCookie },
+      body: JSON.stringify({ name: 'SharedNameFolder' }),
+    });
+    assert.equal(fUserRes.status, 201);
+    const fUser = await fUserRes.json();
+
+    const adminOv = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: adminCookie } })
+    ).json();
+    assert.ok(!adminOv.folders.some((f) => f.id === fUser.id));
+
+    // 2. Subscriptions: renaming or unsubscribing for normal user does not affect admin
+    const userOvBefore = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: normalCookie } })
+    ).json();
+    const targetFeed = userOvBefore.feeds[0];
+    assert.ok(targetFeed);
+
+    const renameRes = await fetch(`${baseUrl}/api/feeds/${targetFeed.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: normalCookie },
+      body: JSON.stringify({ title: 'User Custom Title' }),
+    });
+    assert.equal(renameRes.status, 200);
+    assert.equal((await renameRes.json()).title, 'User Custom Title');
+
+    const adminOvAfterRename = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: adminCookie } })
+    ).json();
+    const adminSameFeed = adminOvAfterRename.feeds.find((f) => f.id === targetFeed.id);
+    assert.ok(adminSameFeed);
+    assert.notEqual(adminSameFeed.title, 'User Custom Title');
+
+    const unsubRes = await fetch(`${baseUrl}/api/feeds/${targetFeed.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: normalCookie },
+    });
+    assert.equal(unsubRes.status, 200);
+
+    const userOvAfterUnsub = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: normalCookie } })
+    ).json();
+    assert.ok(!userOvAfterUnsub.feeds.some((f) => f.id === targetFeed.id));
+
+    const adminOvAfterUnsub = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: adminCookie } })
+    ).json();
+    assert.ok(adminOvAfterUnsub.feeds.some((f) => f.id === targetFeed.id));
+
+    // 3. Tags & Rules are isolated per user
+    const tagRes = await fetch(`${baseUrl}/api/tags`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'AdminOnlyTag', color: '#10b981' }),
+    });
+    assert.equal(tagRes.status, 201);
+
+    const userTags = await (
+      await fetch(`${baseUrl}/api/tags`, { headers: { Cookie: normalCookie } })
+    ).json();
+    assert.ok(!userTags.tags.some((t) => t.name === 'AdminOnlyTag'));
+
+    const userRules = await (
+      await fetch(`${baseUrl}/api/rules`, { headers: { Cookie: normalCookie } })
+    ).json();
+    assert.equal(userRules.rules.length, 0);
+
+    // 4. Settings are isolated per user (admin set language:'es', theme:'dark' earlier)
+    const userSettingsRes = await (
+      await fetch(`${baseUrl}/api/settings`, { headers: { Cookie: normalCookie } })
+    ).json();
+    assert.equal(userSettingsRes.settings.language, 'en');
+    assert.equal(userSettingsRes.settings.theme, 'light');
+
+    await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: normalCookie },
+      body: JSON.stringify({ language: 'de', theme: 'light' }),
+    });
+    const adminSettingsAfter = await (
+      await fetch(`${baseUrl}/api/settings`, { headers: { Cookie: adminCookie } })
+    ).json();
+    assert.equal(adminSettingsAfter.settings.language, 'es');
+    assert.equal(adminSettingsAfter.settings.theme, 'dark');
+  });
+
+  it('Feed health computes healthy, warning, error, and stale states and exposes them in /api/overview', async () => {
+    assert.equal(computeFeedHealth({ fetch_error: '', consecutive_errors: 0 }), 'healthy');
+    assert.equal(computeFeedHealth({ fetch_error: 'Timeout', consecutive_errors: 1 }), 'warning');
+    assert.equal(computeFeedHealth({ fetch_error: 'Timeout', consecutive_errors: 2 }), 'warning');
+    assert.equal(computeFeedHealth({ fetch_error: '404 Not Found', consecutive_errors: 3 }), 'error');
+
+    const oldDate = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000).toISOString();
+    assert.equal(
+      computeFeedHealth({ fetch_error: '', consecutive_errors: 0, last_article_at: oldDate }),
+      'stale'
+    );
+
+    const ov = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: adminCookie } })
+    ).json();
+    assert.ok(ov.feeds.length > 0);
+    const firstFeed = ov.feeds[0];
+    assert.ok(['healthy', 'warning', 'error', 'stale'].includes(firstFeed.health_status));
+    assert.equal(typeof firstFeed.consecutive_errors, 'number');
+    assert.equal(typeof firstFeed.article_count, 'number');
   });
 });

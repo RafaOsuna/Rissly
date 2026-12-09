@@ -116,7 +116,13 @@ export default function Sidebar({
           <span className="truncate">{feed.title}</span>
           {feed.fetch_error && (
             <span title={`${t('feeds.fetchError')}: ${feed.fetch_error}`}>
-              <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+              <AlertCircle
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  (feed.consecutive_errors || 1) >= 3
+                    ? 'text-rose-500'
+                    : 'text-amber-500'
+                }`}
+              />
             </span>
           )}
         </div>

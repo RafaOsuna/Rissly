@@ -10,7 +10,7 @@ import { api } from './api/client.js';
 import { useI18n } from './i18n/index.jsx';
 
 export default function App() {
-  const { t } = useI18n();
+  const { t, setLang } = useI18n();
   const [authState, setAuthState] = useState({
     loading: true,
     user: null,
@@ -248,10 +248,47 @@ export default function App() {
     try {
       const data = await api.getOverview();
       setOverview(data);
+      const s = data?.settings || {};
+      if (s.language) setLang(s.language);
+      if (s.theme) setTheme(s.theme);
+      setUiStyle(s.ui_style || 'bento');
+      if (s.accent_color) setAccentColor(s.accent_color);
+      if (s.view_mode) setViewMode(s.view_mode);
+      if (s.reader_font) setReaderFont(s.reader_font);
+      setReaderTheme(s.reader_theme || 'default');
+      if (s.reader_font_size) setReaderFontSize(Number(s.reader_font_size) || 16);
+      if (s.hide_empty !== undefined) setHideEmpty(s.hide_empty === 'true');
+      if (s.show_reading_pane !== undefined) {
+        setShowReadingPane(s.show_reading_pane !== 'false');
+      }
+      if (s.auto_next_feed !== undefined) {
+        setAutoNextFeed(s.auto_next_feed === 'true');
+      }
+      if (s.auto_next_folder !== undefined) {
+        setAutoNextFolder(s.auto_next_folder === 'true');
+      }
+      if (s.sidebar_items) {
+        try {
+          setSidebarItems(JSON.parse(s.sidebar_items));
+        } catch {
+          setSidebarItems(DEFAULT_SIDEBAR_ITEMS);
+        }
+      } else {
+        setSidebarItems(DEFAULT_SIDEBAR_ITEMS);
+      }
+      if (s.share_options) {
+        try {
+          setShareOptions(JSON.parse(s.share_options));
+        } catch {
+          setShareOptions(DEFAULT_SHARE_OPTIONS);
+        }
+      } else {
+        setShareOptions(DEFAULT_SHARE_OPTIONS);
+      }
     } catch (err) {
       console.error('Overview error:', err);
     }
-  }, [authState.user]);
+  }, [authState.user, setLang]);
 
   const loadArticles = useCallback(async () => {
     if (!authState.user) return;
