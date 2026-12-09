@@ -109,6 +109,27 @@ export default function App() {
   const [fetchingFull, setFetchingFull] = useState(false);
   const [playingEpisode, setPlayingEpisode] = useState(null);
   const [isEpisodePlaying, setIsEpisodePlaying] = useState(false);
+  const [isOffline, setIsOffline] = useState(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false
+  );
+  const [installPromptEvent, setInstallPromptEvent] = useState(null);
+
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    };
+  }, []);
 
   const [activeModal, setActiveModal] = useState(null);
   const searchInputRef = useRef(null);
@@ -896,6 +917,27 @@ export default function App() {
             setTheme((th) => (th === 'dark' ? 'light' : 'dark'))
           }
         />
+
+        {(isOffline || installPromptEvent) && (
+          <div className="px-4 py-1.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/80 dark:border-amber-900/60 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
+            <span>
+              {isOffline ? t('app.offlineMode') : t('app.tagline')}
+            </span>
+            {installPromptEvent && (
+              <button
+                type="button"
+                onClick={async () => {
+                  installPromptEvent.prompt();
+                  await installPromptEvent.userChoice.catch(() => {});
+                  setInstallPromptEvent(null);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-medium cursor-pointer shrink-0"
+              >
+                {t('app.installApp')}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Main Split Workspace */}
         <div

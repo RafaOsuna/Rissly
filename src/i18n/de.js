@@ -2,6 +2,8 @@ export default {
   app: {
     name: 'Rissly',
     tagline: 'Moderner RSS- & Atom-Reader',
+    offlineMode: 'Offline-Modus — zwischengespeicherte Artikel',
+    installApp: 'App installieren',
   },
   nav: {
     allArticles: 'Alle Artikel',
