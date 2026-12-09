@@ -2,6 +2,8 @@ export default {
   app: {
     name: 'Rissly',
     tagline: '现代 RSS 与 Atom 阅读器',
+    offlineMode: '离线模式 — 显示已缓存的文章',
+    installApp: '安装应用',
   },
   nav: {
     allArticles: '全部文章',
