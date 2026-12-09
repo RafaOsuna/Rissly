@@ -112,7 +112,10 @@ function initSchema(db) {
       favicon_url TEXT DEFAULT '',
       folder_id INTEGER,
       last_fetched_at TEXT,
+      last_success_at TEXT,
+      last_article_at TEXT,
       fetch_error TEXT DEFAULT '',
+      consecutive_errors INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -218,6 +221,18 @@ function initSchema(db) {
   }
   if (!userCols.some((c) => c.name === 'status')) {
     db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+  }
+
+  // Safe migration for feed health columns on existing databases
+  const feedCols = db.prepare('PRAGMA table_info(feeds)').all();
+  if (!feedCols.some((c) => c.name === 'consecutive_errors')) {
+    db.exec('ALTER TABLE feeds ADD COLUMN consecutive_errors INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!feedCols.some((c) => c.name === 'last_success_at')) {
+    db.exec('ALTER TABLE feeds ADD COLUMN last_success_at TEXT');
+  }
+  if (!feedCols.some((c) => c.name === 'last_article_at')) {
+    db.exec('ALTER TABLE feeds ADD COLUMN last_article_at TEXT');
   }
 
   // Safe migration from single-tenant schema (v0.20.0) to multi-tenant schema

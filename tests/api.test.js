@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { resetDbForTests } from '../server/db.js';
 import { createApp } from '../server/index.js';
-import { parseOpml, generateOpml, applyRulesToArticle } from '../server/feedService.js';
+import { parseOpml, generateOpml, applyRulesToArticle, computeFeedHealth } from '../server/feedService.js';
 
 describe('Rissly Backend & API', () => {
   let db;
@@ -638,5 +638,27 @@ describe('Rissly Backend & API', () => {
     ).json();
     assert.equal(adminSettingsAfter.settings.language, 'es');
     assert.equal(adminSettingsAfter.settings.theme, 'dark');
+  });
+
+  it('Feed health computes healthy, warning, error, and stale states and exposes them in /api/overview', async () => {
+    assert.equal(computeFeedHealth({ fetch_error: '', consecutive_errors: 0 }), 'healthy');
+    assert.equal(computeFeedHealth({ fetch_error: 'Timeout', consecutive_errors: 1 }), 'warning');
+    assert.equal(computeFeedHealth({ fetch_error: 'Timeout', consecutive_errors: 2 }), 'warning');
+    assert.equal(computeFeedHealth({ fetch_error: '404 Not Found', consecutive_errors: 3 }), 'error');
+
+    const oldDate = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000).toISOString();
+    assert.equal(
+      computeFeedHealth({ fetch_error: '', consecutive_errors: 0, last_article_at: oldDate }),
+      'stale'
+    );
+
+    const ov = await (
+      await fetch(`${baseUrl}/api/overview`, { headers: { Cookie: adminCookie } })
+    ).json();
+    assert.ok(ov.feeds.length > 0);
+    const firstFeed = ov.feeds[0];
+    assert.ok(['healthy', 'warning', 'error', 'stale'].includes(firstFeed.health_status));
+    assert.equal(typeof firstFeed.consecutive_errors, 'number');
+    assert.equal(typeof firstFeed.article_count, 'number');
   });
 });

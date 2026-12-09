@@ -265,6 +265,25 @@ export function applyRulesToArticle(db, article, onlyUserId = null) {
   }
 }
 
+const STALE_THRESHOLD_MS = 90 * 24 * 60 * 60 * 1000;
+
+/**
+ * Compute feed health status: 'error' | 'warning' | 'stale' | 'healthy'.
+ */
+export function computeFeedHealth(feed) {
+  if (feed.fetch_error) {
+    return (feed.consecutive_errors || 1) >= 3 ? 'error' : 'warning';
+  }
+  const lastArticle = feed.last_article_at;
+  if (lastArticle) {
+    const ts = new Date(lastArticle).getTime();
+    if (!Number.isNaN(ts) && Date.now() - ts > STALE_THRESHOLD_MS) {
+      return 'stale';
+    }
+  }
+  return 'healthy';
+}
+
 /**
  * Fetch and store articles for a single feed.
  */
@@ -280,13 +299,16 @@ export async function refreshFeed(db, feed) {
         description = COALESCE(NULLIF(?, ''), description),
         favicon_url = COALESCE(NULLIF(favicon_url, ''), ?),
         last_fetched_at = ?,
-        fetch_error = ''
+        last_success_at = ?,
+        fetch_error = '',
+        consecutive_errors = 0
       WHERE id = ?`
     ).run(
       feed.title || parsed.title || '',
       parsed.link || '',
       parsed.description || '',
       getFaviconUrl(parsed.link, feed.url),
+      now,
       now,
       feed.id
     );
@@ -349,11 +371,25 @@ export async function refreshFeed(db, feed) {
       }
     }
 
+    const newestRow = db
+      .prepare('SELECT MAX(published_at) AS newest_at FROM articles WHERE feed_id = ?')
+      .get(feed.id);
+    if (newestRow?.newest_at) {
+      db.prepare('UPDATE feeds SET last_article_at = ? WHERE id = ?').run(
+        newestRow.newest_at,
+        feed.id
+      );
+    }
+
     return { feedId: feed.id, added: addedCount, error: null };
   } catch (err) {
     const message = err?.message || 'Failed to fetch feed';
     db.prepare(
-      'UPDATE feeds SET fetch_error = ?, last_fetched_at = ? WHERE id = ?'
+      `UPDATE feeds SET
+        fetch_error = ?,
+        last_fetched_at = ?,
+        consecutive_errors = COALESCE(consecutive_errors, 0) + 1
+       WHERE id = ?`
     ).run(message, new Date().toISOString(), feed.id);
     return { feedId: feed.id, added: 0, error: message };
   }

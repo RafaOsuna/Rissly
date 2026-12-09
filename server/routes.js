@@ -9,6 +9,7 @@ import {
   parseOpml,
   generateOpml,
   applyRulesToArticle,
+  computeFeedHealth,
 } from './feedService.js';
 
 export function createApiRouter(db) {
@@ -170,6 +171,11 @@ export function createApiRouter(db) {
         `SELECT f.*,
           us.title AS title,
           us.folder_id AS folder_id,
+          COALESCE(
+            f.last_article_at,
+            (SELECT MAX(a.published_at) FROM articles a WHERE a.feed_id = f.id)
+          ) AS last_article_at,
+          (SELECT COUNT(*) FROM articles a WHERE a.feed_id = f.id) AS article_count,
           (SELECT COUNT(*)
            FROM articles a
            LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
@@ -179,7 +185,11 @@ export function createApiRouter(db) {
          WHERE us.user_id = ?
          ORDER BY us.title COLLATE NOCASE`
       )
-      .all(userId, userId);
+      .all(userId, userId)
+      .map((f) => ({
+        ...f,
+        health_status: computeFeedHealth(f),
+      }));
 
     const tags = db
       .prepare(

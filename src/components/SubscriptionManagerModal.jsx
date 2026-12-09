@@ -13,6 +13,8 @@ import {
   Plus,
   Search,
   AlertCircle,
+  AlertTriangle,
+  Clock,
   CheckCircle2,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -30,6 +32,7 @@ export default function SubscriptionManagerModal({
 
   // Feeds state
   const [feedSearch, setFeedSearch] = useState('');
+  const [healthFilter, setHealthFilter] = useState('all');
   const [newFeedUrl, setNewFeedUrl] = useState('');
   const [newFeedFolder, setNewFeedFolder] = useState('');
   const [addingFeed, setAddingFeed] = useState(false);
@@ -130,7 +133,25 @@ export default function SubscriptionManagerModal({
     }
   };
 
+  const getHealthStatus = (f) =>
+    f.health_status || (f.fetch_error ? ((f.consecutive_errors || 1) >= 3 ? 'error' : 'warning') : 'healthy');
+
+  const healthCounts = feeds.reduce(
+    (acc, f) => {
+      const st = getHealthStatus(f);
+      if (st === 'error' || st === 'warning') acc.issues += 1;
+      else if (st === 'stale') acc.stale += 1;
+      else acc.healthy += 1;
+      return acc;
+    },
+    { all: feeds.length, healthy: 0, issues: 0, stale: 0 }
+  );
+
   const filteredFeeds = feeds.filter((f) => {
+    const st = getHealthStatus(f);
+    if (healthFilter === 'healthy' && st !== 'healthy') return false;
+    if (healthFilter === 'issues' && st !== 'error' && st !== 'warning') return false;
+    if (healthFilter === 'stale' && st !== 'stale') return false;
     if (!feedSearch.trim()) return true;
     const q = feedSearch.toLowerCase();
     return (
@@ -240,21 +261,51 @@ export default function SubscriptionManagerModal({
                 <p className="text-xs text-rose-600 dark:text-rose-400">{feedErr}</p>
               )}
 
-              {/* Search Feeds */}
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={feedSearch}
-                  onChange={(e) => setFeedSearch(e.target.value)}
-                  placeholder={t('subs.searchFeeds')}
-                  className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50"
-                />
+              {/* Search & Health Filter */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={feedSearch}
+                    onChange={(e) => setFeedSearch(e.target.value)}
+                    placeholder={t('subs.searchFeeds')}
+                    className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: 'all', label: t('subs.healthAll'), count: healthCounts.all },
+                    { id: 'healthy', label: t('subs.healthHealthy'), count: healthCounts.healthy },
+                    { id: 'issues', label: t('subs.healthIssues'), count: healthCounts.issues },
+                    { id: 'stale', label: t('subs.healthStale'), count: healthCounts.stale },
+                  ].map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setHealthFilter(pill.id)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${
+                        healthFilter === pill.id
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <span>{pill.label}</span>
+                      <span className="opacity-80 tabular-nums">{pill.count}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Feeds Table */}
               <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
-                {filteredFeeds.map((feed) => (
+                {filteredFeeds.map((feed) => {
+                  const health = getHealthStatus(feed);
+                  const errCount = feed.consecutive_errors || (feed.fetch_error ? 1 : 0);
+                  const lastPostLabel = feed.last_article_at
+                    ? `${t('subs.lastArticle')}: ${new Date(feed.last_article_at).toLocaleDateString()}`
+                    : t('subs.noArticlesYet');
+                  return (
                   <div
                     key={feed.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5"
@@ -286,19 +337,57 @@ export default function SubscriptionManagerModal({
                     ) : (
                       <>
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          {feed.fetch_error ? (
+                          {health === 'error' ? (
                             <span title={feed.fetch_error}>
                               <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
                             </span>
+                          ) : health === 'warning' ? (
+                            <span title={feed.fetch_error}>
+                              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                            </span>
+                          ) : health === 'stale' ? (
+                            <span title={t('subs.statusStale')}>
+                              <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                            </span>
                           ) : (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                            <span title={t('subs.statusHealthy')}>
+                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                            </span>
                           )}
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-medium truncate">
-                              {feed.title}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-sm font-medium truncate">
+                                {feed.title}
+                              </span>
+                              {health === 'error' && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-medium shrink-0">
+                                  {t('subs.statusError', { n: errCount })}
+                                </span>
+                              )}
+                              {health === 'warning' && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 font-medium shrink-0">
+                                  {t('subs.statusWarning', { n: errCount })}
+                                </span>
+                              )}
+                              {health === 'stale' && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium shrink-0">
+                                  {t('subs.statusStale')}
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-slate-400 truncate">
                               {feed.url}
+                            </div>
+                            <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                              <span>{lastPostLabel}</span>
+                              {feed.article_count !== undefined && (
+                                <span>· {t('subs.articlesCount', { n: feed.article_count })}</span>
+                              )}
+                              {feed.fetch_error && (
+                                <span className="text-rose-500 dark:text-rose-400 truncate max-w-xs" title={feed.fetch_error}>
+                                  · {feed.fetch_error}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -353,7 +442,8 @@ export default function SubscriptionManagerModal({
                       </>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           )}
