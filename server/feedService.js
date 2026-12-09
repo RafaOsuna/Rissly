@@ -184,13 +184,22 @@ export async function discoverAndParseFeed(inputUrl) {
 /**
  * Apply enabled automation rules to a newly inserted article.
  */
-export function applyRulesToArticle(db, article) {
-  const rules = db
-    .prepare('SELECT * FROM rules WHERE enabled = 1')
-    .all();
+export function applyRulesToArticle(db, article, onlyUserId = null) {
+  const rules = onlyUserId
+    ? db
+        .prepare('SELECT * FROM rules WHERE enabled = 1 AND user_id = ?')
+        .all(onlyUserId)
+    : db.prepare('SELECT * FROM rules WHERE enabled = 1').all();
+
+  const checkSub = db.prepare(
+    'SELECT 1 FROM user_subscriptions WHERE user_id = ? AND feed_id = ?'
+  );
 
   for (const rule of rules) {
     if (rule.feed_id && rule.feed_id !== article.feed_id) {
+      continue;
+    }
+    if (!rule.user_id || !checkSub.get(rule.user_id, article.feed_id)) {
       continue;
     }
 
@@ -228,25 +237,30 @@ export function applyRulesToArticle(db, article) {
     if (rule.action_type === 'star') {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_starred)
-         SELECT id, ?, 1 FROM users WHERE status = 'active'
+         VALUES (?, ?, 1)
          ON CONFLICT(user_id, article_id) DO UPDATE SET is_starred = 1`
-      ).run(article.id);
+      ).run(rule.user_id, article.id);
     } else if (rule.action_type === 'mark_read') {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-         SELECT id, ?, 1, datetime('now') FROM users WHERE status = 'active'
+         VALUES (?, ?, 1, datetime('now'))
          ON CONFLICT(user_id, article_id) DO UPDATE SET is_read = 1, read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-      ).run(article.id);
+      ).run(rule.user_id, article.id);
     } else if (rule.action_type === 'read_later') {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read_later)
-         SELECT id, ?, 1 FROM users WHERE status = 'active'
+         VALUES (?, ?, 1)
          ON CONFLICT(user_id, article_id) DO UPDATE SET is_read_later = 1`
-      ).run(article.id);
+      ).run(rule.user_id, article.id);
     } else if (rule.action_type === 'tag' && rule.action_tag_id) {
-      db.prepare(
-        'INSERT OR IGNORE INTO article_tags (article_id, tag_id) VALUES (?, ?)'
-      ).run(article.id, rule.action_tag_id);
+      const tagOwned = db
+        .prepare('SELECT 1 FROM tags WHERE id = ? AND user_id = ?')
+        .get(rule.action_tag_id, rule.user_id);
+      if (tagOwned) {
+        db.prepare(
+          'INSERT OR IGNORE INTO article_tags (article_id, tag_id) VALUES (?, ?)'
+        ).run(article.id, rule.action_tag_id);
+      }
     }
   }
 }
@@ -437,11 +451,25 @@ export function parseOpml(xmlString) {
 }
 
 /**
- * Generate an OPML 2.0 XML string from the database.
+ * Generate an OPML 2.0 XML string from the database for a given user (or all feeds if omitted).
  */
-export function generateOpml(db) {
-  const folders = db.prepare('SELECT * FROM folders ORDER BY position, name').all();
-  const feeds = db.prepare('SELECT * FROM feeds ORDER BY title').all();
+export function generateOpml(db, userId = null) {
+  const folders = userId
+    ? db
+        .prepare('SELECT * FROM folders WHERE user_id = ? ORDER BY position, name')
+        .all(userId)
+    : db.prepare('SELECT * FROM folders ORDER BY position, name').all();
+  const feeds = userId
+    ? db
+        .prepare(
+          `SELECT f.id, f.url, f.site_url, us.title, us.folder_id
+           FROM user_subscriptions us
+           JOIN feeds f ON f.id = us.feed_id
+           WHERE us.user_id = ?
+           ORDER BY us.title COLLATE NOCASE`
+        )
+        .all(userId)
+    : db.prepare('SELECT * FROM feeds ORDER BY title').all();
 
   const outlines = [];
   const folderMap = new Map();

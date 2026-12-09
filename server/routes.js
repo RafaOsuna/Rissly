@@ -1,5 +1,6 @@
 import express from 'express';
 import { createAuthRouter, requireAuth, hashPassword } from './auth.js';
+import { getUserSettings, seedStarterDataForUser } from './db.js';
 import {
   discoverAndParseFeed,
   refreshFeed,
@@ -89,6 +90,7 @@ export function createApiRouter(db) {
         'SELECT id, username, email, role, status, provider, avatar_url, created_at FROM users WHERE id = ?'
       )
       .get(result.lastInsertRowid);
+    seedStarterDataForUser(db, created.id);
     res.status(201).json({ user: created });
   });
 
@@ -160,29 +162,38 @@ export function createApiRouter(db) {
   router.get('/overview', (req, res) => {
     const userId = req.user.id;
     const folders = db
-      .prepare('SELECT * FROM folders ORDER BY position, name')
-      .all();
+      .prepare('SELECT * FROM folders WHERE user_id = ? ORDER BY position, name')
+      .all(userId);
 
     const feeds = db
       .prepare(
         `SELECT f.*,
+          us.title AS title,
+          us.folder_id AS folder_id,
           (SELECT COUNT(*)
            FROM articles a
            LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
            WHERE a.feed_id = f.id AND COALESCE(uas.is_read, 0) = 0) AS unread_count
-         FROM feeds f
-         ORDER BY f.title COLLATE NOCASE`
+         FROM user_subscriptions us
+         JOIN feeds f ON f.id = us.feed_id
+         WHERE us.user_id = ?
+         ORDER BY us.title COLLATE NOCASE`
       )
-      .all(userId);
+      .all(userId, userId);
 
     const tags = db
       .prepare(
         `SELECT t.*,
-          (SELECT COUNT(*) FROM article_tags at WHERE at.tag_id = t.id) AS article_count
+          (SELECT COUNT(*)
+           FROM article_tags at
+           JOIN articles a ON a.id = at.article_id
+           JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
+           WHERE at.tag_id = t.id) AS article_count
          FROM tags t
+         WHERE t.user_id = ?
          ORDER BY t.name COLLATE NOCASE`
       )
-      .all();
+      .all(userId, userId);
 
     const counts = db
       .prepare(
@@ -193,15 +204,12 @@ export function createApiRouter(db) {
           SUM(CASE WHEN COALESCE(uas.is_read_later, 0) = 1 THEN 1 ELSE 0 END) AS read_later,
           SUM(CASE WHEN COALESCE(uas.is_read, 0) = 1 THEN 1 ELSE 0 END) AS recent
          FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
          LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?`
       )
-      .get(userId);
+      .get(userId, userId);
 
-    const settingsRows = db.prepare('SELECT key, value FROM settings').all();
-    const settings = {};
-    for (const row of settingsRows) {
-      settings[row.key] = row.value;
-    }
+    const settings = getUserSettings(db, userId);
 
     let adminStats = null;
     if (req.user?.role === 'admin') {
@@ -241,11 +249,11 @@ export function createApiRouter(db) {
     if (!name) return res.status(400).json({ error: 'Folder name is required' });
     try {
       const result = db
-        .prepare('INSERT INTO folders (name) VALUES (?)')
-        .run(name);
+        .prepare('INSERT INTO folders (user_id, name) VALUES (?, ?)')
+        .run(req.user.id, name);
       const folder = db
-        .prepare('SELECT * FROM folders WHERE id = ?')
-        .get(result.lastInsertRowid);
+        .prepare('SELECT * FROM folders WHERE id = ? AND user_id = ?')
+        .get(result.lastInsertRowid, req.user.id);
       res.status(201).json(folder);
     } catch {
       res.status(409).json({ error: 'Folder already exists' });
@@ -253,16 +261,22 @@ export function createApiRouter(db) {
   });
 
   router.patch('/folders/:id', (req, res) => {
+    const id = Number(req.params.id);
     const name = (req.body?.name || '').trim();
     if (!name) return res.status(400).json({ error: 'Folder name is required' });
+    const existing = db
+      .prepare('SELECT * FROM folders WHERE id = ? AND user_id = ?')
+      .get(id, req.user.id);
+    if (!existing) return res.status(404).json({ error: 'Folder not found' });
     try {
-      db.prepare('UPDATE folders SET name = ? WHERE id = ?').run(
+      db.prepare('UPDATE folders SET name = ? WHERE id = ? AND user_id = ?').run(
         name,
-        Number(req.params.id)
+        id,
+        req.user.id
       );
       const folder = db
-        .prepare('SELECT * FROM folders WHERE id = ?')
-        .get(Number(req.params.id));
+        .prepare('SELECT * FROM folders WHERE id = ? AND user_id = ?')
+        .get(id, req.user.id);
       res.json(folder);
     } catch {
       res.status(409).json({ error: 'Folder name already exists' });
@@ -270,7 +284,10 @@ export function createApiRouter(db) {
   });
 
   router.delete('/folders/:id', (req, res) => {
-    db.prepare('DELETE FROM folders WHERE id = ?').run(Number(req.params.id));
+    db.prepare('DELETE FROM folders WHERE id = ? AND user_id = ?').run(
+      Number(req.params.id),
+      req.user.id
+    );
     res.json({ deleted: true });
   });
 
@@ -281,55 +298,80 @@ export function createApiRouter(db) {
       return res.status(400).json({ error: 'Feed URL is required' });
     }
 
+    const userId = req.user.id;
+    let validFolderId = null;
+    if (folderId) {
+      const f = db
+        .prepare('SELECT id FROM folders WHERE id = ? AND user_id = ?')
+        .get(Number(folderId), userId);
+      validFolderId = f ? f.id : null;
+    }
+
     try {
       const { feedUrl, parsed } = await discoverAndParseFeed(url);
-      const existing = db
-        .prepare('SELECT * FROM feeds WHERE url = ?')
-        .get(feedUrl);
-      if (existing) {
-        return res.status(409).json({ error: 'Feed already subscribed', feed: existing });
-      }
+      let feed = db.prepare('SELECT * FROM feeds WHERE url = ?').get(feedUrl);
+      let addedArticles = 0;
 
       const feedTitle = (title || parsed.title || feedUrl).trim();
-      let faviconUrl = '';
-      try {
-        const u = new URL(parsed.link || feedUrl);
-        faviconUrl = `${u.origin}/favicon.ico`;
-      } catch {
-        // ignore
+
+      if (feed) {
+        const existingSub = db
+          .prepare('SELECT 1 FROM user_subscriptions WHERE user_id = ? AND feed_id = ?')
+          .get(userId, feed.id);
+        if (existingSub) {
+          return res.status(409).json({ error: 'Feed already subscribed', feed });
+        }
+      } else {
+        let faviconUrl = '';
+        try {
+          const u = new URL(parsed.link || feedUrl);
+          faviconUrl = `${u.origin}/favicon.ico`;
+        } catch {
+          // ignore
+        }
+
+        const result = db
+          .prepare(
+            `INSERT INTO feeds (title, url, site_url, description, favicon_url)
+             VALUES (?, ?, ?, ?, ?)`
+          )
+          .run(
+            feedTitle,
+            feedUrl,
+            parsed.link || '',
+            parsed.description || '',
+            faviconUrl
+          );
+
+        feed = db
+          .prepare('SELECT * FROM feeds WHERE id = ?')
+          .get(result.lastInsertRowid);
       }
 
-      const result = db
-        .prepare(
-          `INSERT INTO feeds (title, url, site_url, description, favicon_url, folder_id)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        )
-        .run(
-          feedTitle,
-          feedUrl,
-          parsed.link || '',
-          parsed.description || '',
-          faviconUrl,
-          folderId ? Number(folderId) : null
-        );
+      db.prepare(
+        `INSERT INTO user_subscriptions (user_id, feed_id, title, folder_id)
+         VALUES (?, ?, ?, ?)`
+      ).run(userId, feed.id, feedTitle, validFolderId);
 
-      const newFeed = db
-        .prepare('SELECT * FROM feeds WHERE id = ?')
-        .get(result.lastInsertRowid);
+      const refreshResult = await refreshFeed(db, feed);
+      addedArticles = refreshResult.added;
 
-      const refreshResult = await refreshFeed(db, newFeed);
       const updatedFeed = db
         .prepare(
           `SELECT f.*,
+            us.title AS title,
+            us.folder_id AS folder_id,
             (SELECT COUNT(*)
              FROM articles a
              LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
              WHERE a.feed_id = f.id AND COALESCE(uas.is_read, 0) = 0) AS unread_count
-           FROM feeds f WHERE f.id = ?`
+           FROM user_subscriptions us
+           JOIN feeds f ON f.id = us.feed_id
+           WHERE us.user_id = ? AND f.id = ?`
         )
-        .get(req.user.id, newFeed.id);
+        .get(userId, userId, feed.id);
 
-      res.status(201).json({ feed: updatedFeed, addedArticles: refreshResult.added });
+      res.status(201).json({ feed: updatedFeed, addedArticles });
     } catch (err) {
       res.status(400).json({ error: err.message || 'Could not subscribe to feed' });
     }
@@ -337,42 +379,88 @@ export function createApiRouter(db) {
 
   router.patch('/feeds/:id', (req, res) => {
     const id = Number(req.params.id);
-    const feed = db.prepare('SELECT * FROM feeds WHERE id = ?').get(id);
-    if (!feed) return res.status(404).json({ error: 'Feed not found' });
+    const userId = req.user.id;
+    const sub = db
+      .prepare(
+        `SELECT f.*, us.title AS sub_title, us.folder_id AS sub_folder_id
+         FROM user_subscriptions us
+         JOIN feeds f ON f.id = us.feed_id
+         WHERE us.user_id = ? AND us.feed_id = ?`
+      )
+      .get(userId, id);
+    if (!sub) return res.status(404).json({ error: 'Feed not found' });
 
     const nextTitle =
-      req.body?.title !== undefined ? String(req.body.title).trim() : feed.title;
-    const nextFolderId =
-      req.body?.folder_id !== undefined
-        ? req.body.folder_id
-          ? Number(req.body.folder_id)
-          : null
-        : feed.folder_id;
+      req.body?.title !== undefined ? String(req.body.title).trim() : sub.sub_title;
 
-    db.prepare('UPDATE feeds SET title = ?, folder_id = ? WHERE id = ?').run(
-      nextTitle || feed.title,
-      nextFolderId,
-      id
-    );
-    const updated = db.prepare('SELECT * FROM feeds WHERE id = ?').get(id);
+    let nextFolderId = sub.sub_folder_id;
+    if (req.body?.folder_id !== undefined) {
+      if (req.body.folder_id) {
+        const f = db
+          .prepare('SELECT id FROM folders WHERE id = ? AND user_id = ?')
+          .get(Number(req.body.folder_id), userId);
+        nextFolderId = f ? f.id : null;
+      } else {
+        nextFolderId = null;
+      }
+    }
+
+    db.prepare(
+      'UPDATE user_subscriptions SET title = ?, folder_id = ? WHERE user_id = ? AND feed_id = ?'
+    ).run(nextTitle || sub.sub_title, nextFolderId, userId, id);
+
+    const updated = db
+      .prepare(
+        `SELECT f.*, us.title AS title, us.folder_id AS folder_id
+         FROM user_subscriptions us
+         JOIN feeds f ON f.id = us.feed_id
+         WHERE us.user_id = ? AND us.feed_id = ?`
+      )
+      .get(userId, id);
     res.json(updated);
   });
 
   router.delete('/feeds/:id', (req, res) => {
-    db.prepare('DELETE FROM feeds WHERE id = ?').run(Number(req.params.id));
+    const feedId = Number(req.params.id);
+    db.prepare(
+      'DELETE FROM user_subscriptions WHERE user_id = ? AND feed_id = ?'
+    ).run(req.user.id, feedId);
+    // Clean up orphaned canonical feed if no other user is subscribed
+    db.prepare(
+      'DELETE FROM feeds WHERE id = ? AND NOT EXISTS (SELECT 1 FROM user_subscriptions WHERE feed_id = ?)'
+    ).run(feedId, feedId);
     res.json({ deleted: true });
   });
 
-  router.post('/feeds/refresh-all', async (_req, res) => {
-    const results = await refreshAllFeeds(db);
+  router.post('/feeds/refresh-all', async (req, res) => {
+    const feeds = db
+      .prepare(
+        `SELECT f.*
+         FROM feeds f
+         JOIN user_subscriptions us ON us.feed_id = f.id
+         WHERE us.user_id = ?`
+      )
+      .all(req.user.id);
+    const results = [];
+    const batchSize = 5;
+    for (let i = 0; i < feeds.length; i += batchSize) {
+      const batch = feeds.slice(i, i + batchSize);
+      const batchResults = await Promise.all(batch.map((f) => refreshFeed(db, f)));
+      results.push(...batchResults);
+    }
     const totalAdded = results.reduce((sum, r) => sum + r.added, 0);
     res.json({ results, totalAdded });
   });
 
   router.post('/feeds/:id/refresh', async (req, res) => {
     const feed = db
-      .prepare('SELECT * FROM feeds WHERE id = ?')
-      .get(Number(req.params.id));
+      .prepare(
+        `SELECT f.*
+         FROM feeds f
+         JOIN user_subscriptions us ON us.feed_id = f.id
+         WHERE us.user_id = ? AND f.id = ?`
+      )
+      .get(req.user.id, Number(req.params.id));
     if (!feed) return res.status(404).json({ error: 'Feed not found' });
     const result = await refreshFeed(db, feed);
     res.json(result);
@@ -412,15 +500,15 @@ export function createApiRouter(db) {
     }
 
     if (folderId) {
-      conditions.push('f.folder_id = ?');
+      conditions.push('us.folder_id = ?');
       params.push(Number(folderId));
     }
 
     if (tagId) {
       conditions.push(
-        'EXISTS (SELECT 1 FROM article_tags at WHERE at.article_id = a.id AND at.tag_id = ?)'
+        'EXISTS (SELECT 1 FROM article_tags at JOIN tags t ON t.id = at.tag_id WHERE at.article_id = a.id AND at.tag_id = ? AND t.user_id = ?)'
       );
-      params.push(Number(tagId));
+      params.push(Number(tagId), userId);
     }
 
     if (unreadOnly === 'true' && view !== 'unread' && view !== 'recent') {
@@ -430,7 +518,7 @@ export function createApiRouter(db) {
     if (q && String(q).trim()) {
       const term = `%${String(q).trim()}%`;
       conditions.push(
-        '(a.title LIKE ? OR a.summary LIKE ? OR a.content LIKE ? OR a.author LIKE ? OR f.title LIKE ?)'
+        '(a.title LIKE ? OR a.summary LIKE ? OR a.content LIKE ? OR a.author LIKE ? OR us.title LIKE ?)'
       );
       params.push(term, term, term, term, term);
     }
@@ -454,17 +542,18 @@ export function createApiRouter(db) {
           uas.read_at AS read_at,
           COALESCE(uas.is_starred, 0) AS is_starred,
           COALESCE(uas.is_read_later, 0) AS is_read_later,
-          f.title AS feed_title, f.favicon_url AS feed_favicon, f.site_url AS feed_site_url
+          us.title AS feed_title, f.favicon_url AS feed_favicon, f.site_url AS feed_site_url
          FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
          JOIN feeds f ON f.id = a.feed_id
          LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
          ${whereClause}
          ORDER BY ${orderBy}
          LIMIT ? OFFSET ?`
       )
-      .all(userId, ...params, lim, off);
+      .all(userId, userId, ...params, lim, off);
 
-    // Attach tags for returned articles
+    // Attach tags for returned articles (scoped to user)
     const articleIds = rows.map((r) => r.id);
     const tagsByArticle = new Map();
     if (articleIds.length > 0) {
@@ -474,9 +563,9 @@ export function createApiRouter(db) {
           `SELECT at.article_id, t.id, t.name, t.color
            FROM article_tags at
            JOIN tags t ON t.id = at.tag_id
-           WHERE at.article_id IN (${placeholders})`
+           WHERE t.user_id = ? AND at.article_id IN (${placeholders})`
         )
-        .all(...articleIds);
+        .all(userId, ...articleIds);
       for (const tr of tagRows) {
         if (!tagsByArticle.has(tr.article_id)) {
           tagsByArticle.set(tr.article_id, []);
@@ -599,38 +688,50 @@ export function createApiRouter(db) {
     if (feedId) {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-         SELECT ?, id, 1, ? FROM articles WHERE feed_id = ?
+         SELECT ?, a.id, 1, ?
+         FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
+         WHERE a.feed_id = ?
          ON CONFLICT(user_id, article_id) DO UPDATE SET
            is_read = 1,
            read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-      ).run(userId, now, Number(feedId));
+      ).run(userId, now, userId, Number(feedId));
     } else if (folderId) {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-         SELECT ?, id, 1, ? FROM articles
-         WHERE feed_id IN (SELECT id FROM feeds WHERE folder_id = ?)
+         SELECT ?, a.id, 1, ?
+         FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
+         WHERE us.folder_id = ?
          ON CONFLICT(user_id, article_id) DO UPDATE SET
            is_read = 1,
            read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-      ).run(userId, now, Number(folderId));
+      ).run(userId, now, userId, Number(folderId));
     } else if (tagId) {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-         SELECT ?, id, 1, ? FROM articles
-         WHERE id IN (SELECT article_id FROM article_tags WHERE tag_id = ?)
+         SELECT ?, a.id, 1, ?
+         FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
+         WHERE a.id IN (
+           SELECT at.article_id FROM article_tags at
+           JOIN tags t ON t.id = at.tag_id
+           WHERE at.tag_id = ? AND t.user_id = ?
+         )
          ON CONFLICT(user_id, article_id) DO UPDATE SET
            is_read = 1,
            read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-      ).run(userId, now, Number(tagId));
+      ).run(userId, now, userId, Number(tagId), userId);
     } else {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-         SELECT ?, id, 1, ? FROM articles
-         WHERE 1=1
+         SELECT ?, a.id, 1, ?
+         FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
          ON CONFLICT(user_id, article_id) DO UPDATE SET
            is_read = 1,
            read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-      ).run(userId, now);
+      ).run(userId, now, userId);
     }
 
     res.json({ ok: true });
@@ -639,20 +740,28 @@ export function createApiRouter(db) {
   // Article Tags
   router.post('/articles/:id/tags', (req, res) => {
     const articleId = Number(req.params.id);
+    const userId = req.user.id;
     let tagId = req.body?.tagId ? Number(req.body.tagId) : null;
+
+    if (tagId) {
+      const owned = db
+        .prepare('SELECT id FROM tags WHERE id = ? AND user_id = ?')
+        .get(tagId, userId);
+      if (!owned) return res.status(404).json({ error: 'Tag not found' });
+    }
 
     if (!tagId && req.body?.name) {
       const name = String(req.body.name).trim();
       if (!name) return res.status(400).json({ error: 'Tag name required' });
       const existing = db
-        .prepare('SELECT id FROM tags WHERE name = ? COLLATE NOCASE')
-        .get(name);
+        .prepare('SELECT id FROM tags WHERE user_id = ? AND name = ? COLLATE NOCASE')
+        .get(userId, name);
       if (existing) {
         tagId = existing.id;
       } else {
         const result = db
-          .prepare('INSERT INTO tags (name, color) VALUES (?, ?)')
-          .run(name, req.body?.color || '#f97316');
+          .prepare('INSERT INTO tags (user_id, name, color) VALUES (?, ?, ?)')
+          .run(userId, name, req.body?.color || '#f97316');
         tagId = Number(result.lastInsertRowid);
       }
     }
@@ -667,23 +776,30 @@ export function createApiRouter(db) {
       .prepare(
         `SELECT t.id, t.name, t.color
          FROM article_tags at JOIN tags t ON t.id = at.tag_id
-         WHERE at.article_id = ?`
+         WHERE at.article_id = ? AND t.user_id = ?`
       )
-      .all(articleId);
+      .all(articleId, userId);
 
     res.json({ tags });
   });
 
   router.delete('/articles/:id/tags/:tagId', (req, res) => {
+    const tagId = Number(req.params.tagId);
+    const owned = db
+      .prepare('SELECT id FROM tags WHERE id = ? AND user_id = ?')
+      .get(tagId, req.user.id);
+    if (!owned) return res.status(404).json({ error: 'Tag not found' });
     db.prepare(
       'DELETE FROM article_tags WHERE article_id = ? AND tag_id = ?'
-    ).run(Number(req.params.id), Number(req.params.tagId));
+    ).run(Number(req.params.id), tagId);
     res.json({ ok: true });
   });
 
   // Tags
-  router.get('/tags', (_req, res) => {
-    const tags = db.prepare('SELECT * FROM tags ORDER BY name COLLATE NOCASE').all();
+  router.get('/tags', (req, res) => {
+    const tags = db
+      .prepare('SELECT * FROM tags WHERE user_id = ? ORDER BY name COLLATE NOCASE')
+      .all(req.user.id);
     res.json({ tags });
   });
 
@@ -693,11 +809,11 @@ export function createApiRouter(db) {
     if (!name) return res.status(400).json({ error: 'Tag name required' });
     try {
       const result = db
-        .prepare('INSERT INTO tags (name, color) VALUES (?, ?)')
-        .run(name, color);
+        .prepare('INSERT INTO tags (user_id, name, color) VALUES (?, ?, ?)')
+        .run(req.user.id, name, color);
       const tag = db
-        .prepare('SELECT * FROM tags WHERE id = ?')
-        .get(result.lastInsertRowid);
+        .prepare('SELECT * FROM tags WHERE id = ? AND user_id = ?')
+        .get(result.lastInsertRowid, req.user.id);
       res.status(201).json(tag);
     } catch {
       res.status(409).json({ error: 'Tag already exists' });
@@ -705,21 +821,25 @@ export function createApiRouter(db) {
   });
 
   router.delete('/tags/:id', (req, res) => {
-    db.prepare('DELETE FROM tags WHERE id = ?').run(Number(req.params.id));
+    db.prepare('DELETE FROM tags WHERE id = ? AND user_id = ?').run(
+      Number(req.params.id),
+      req.user.id
+    );
     res.json({ deleted: true });
   });
 
   // Automation Rules
-  router.get('/rules', (_req, res) => {
+  router.get('/rules', (req, res) => {
     const rules = db
       .prepare(
-        `SELECT r.*, f.title AS feed_title, t.name AS tag_name
+        `SELECT r.*, us.title AS feed_title, t.name AS tag_name
          FROM rules r
-         LEFT JOIN feeds f ON f.id = r.feed_id
-         LEFT JOIN tags t ON t.id = r.action_tag_id
+         LEFT JOIN user_subscriptions us ON us.feed_id = r.feed_id AND us.user_id = r.user_id
+         LEFT JOIN tags t ON t.id = r.action_tag_id AND t.user_id = r.user_id
+         WHERE r.user_id = ?
          ORDER BY r.id DESC`
       )
-      .all()
+      .all(req.user.id)
       .map((r) => ({ ...r, enabled: Boolean(r.enabled) }));
     res.json({ rules });
   });
@@ -739,49 +859,75 @@ export function createApiRouter(db) {
       return res.status(400).json({ error: 'Rule name and match value are required' });
     }
 
+    const userId = req.user.id;
+    let validTagId = null;
+    if (action_tag_id) {
+      const t = db
+        .prepare('SELECT id FROM tags WHERE id = ? AND user_id = ?')
+        .get(Number(action_tag_id), userId);
+      validTagId = t ? t.id : null;
+    }
+
     const result = db
       .prepare(
-        `INSERT INTO rules (name, feed_id, match_field, match_operator, match_value, action_type, action_tag_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO rules (user_id, name, feed_id, match_field, match_operator, match_value, action_type, action_tag_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
+        userId,
         name.trim(),
         feed_id ? Number(feed_id) : null,
         match_field,
         match_operator,
         match_value.trim(),
         action_type,
-        action_tag_id ? Number(action_tag_id) : null
+        validTagId
       );
 
     const rule = db
-      .prepare('SELECT * FROM rules WHERE id = ?')
-      .get(result.lastInsertRowid);
+      .prepare('SELECT * FROM rules WHERE id = ? AND user_id = ?')
+      .get(result.lastInsertRowid, userId);
     res.status(201).json({ ...rule, enabled: Boolean(rule.enabled) });
   });
 
   router.patch('/rules/:id', (req, res) => {
     const id = Number(req.params.id);
-    const rule = db.prepare('SELECT * FROM rules WHERE id = ?').get(id);
+    const rule = db
+      .prepare('SELECT * FROM rules WHERE id = ? AND user_id = ?')
+      .get(id, req.user.id);
     if (!rule) return res.status(404).json({ error: 'Rule not found' });
 
     const enabled =
       req.body?.enabled !== undefined ? (req.body.enabled ? 1 : 0) : rule.enabled;
-    db.prepare('UPDATE rules SET enabled = ? WHERE id = ?').run(enabled, id);
+    db.prepare('UPDATE rules SET enabled = ? WHERE id = ? AND user_id = ?').run(
+      enabled,
+      id,
+      req.user.id
+    );
     res.json({ ...rule, enabled: Boolean(enabled) });
   });
 
   router.delete('/rules/:id', (req, res) => {
-    db.prepare('DELETE FROM rules WHERE id = ?').run(Number(req.params.id));
+    db.prepare('DELETE FROM rules WHERE id = ? AND user_id = ?').run(
+      Number(req.params.id),
+      req.user.id
+    );
     res.json({ deleted: true });
   });
 
-  router.post('/rules/run', (_req, res) => {
+  router.post('/rules/run', (req, res) => {
+    const userId = req.user.id;
     const articles = db
-      .prepare('SELECT id, feed_id, title, summary, content, author FROM articles WHERE is_read = 0')
-      .all();
+      .prepare(
+        `SELECT a.id, a.feed_id, a.title, a.summary, a.content, a.author
+         FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
+         LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
+         WHERE COALESCE(uas.is_read, 0) = 0`
+      )
+      .all(userId, userId);
     for (const article of articles) {
-      applyRulesToArticle(db, article);
+      applyRulesToArticle(db, article, userId);
     }
     res.json({ processed: articles.length });
   });
@@ -793,33 +939,40 @@ export function createApiRouter(db) {
       return res.status(400).json({ error: 'OPML XML content is required' });
     }
 
+    const userId = req.user.id;
     try {
       const entries = parseOpml(xml);
       let imported = 0;
 
       const insertFolder = db.prepare(
-        'INSERT OR IGNORE INTO folders (name) VALUES (?)'
+        'INSERT OR IGNORE INTO folders (user_id, name) VALUES (?, ?)'
       );
-      const getFolder = db.prepare('SELECT id FROM folders WHERE name = ?');
+      const getFolder = db.prepare(
+        'SELECT id FROM folders WHERE user_id = ? AND name = ?'
+      );
       const insertFeed = db.prepare(
-        `INSERT OR IGNORE INTO feeds (title, url, site_url, folder_id)
+        `INSERT OR IGNORE INTO feeds (title, url, site_url)
+         VALUES (?, ?, ?)`
+      );
+      const getFeedByUrl = db.prepare('SELECT id FROM feeds WHERE url = ?');
+      const insertSub = db.prepare(
+        `INSERT OR IGNORE INTO user_subscriptions (user_id, feed_id, title, folder_id)
          VALUES (?, ?, ?, ?)`
       );
 
       for (const entry of entries) {
         let folderId = null;
         if (entry.folderName) {
-          insertFolder.run(entry.folderName);
-          const f = getFolder.get(entry.folderName);
+          insertFolder.run(userId, entry.folderName);
+          const f = getFolder.get(userId, entry.folderName);
           folderId = f?.id ?? null;
         }
-        const r = insertFeed.run(
-          entry.title,
-          entry.url,
-          entry.siteUrl || '',
-          folderId
-        );
-        if (r.changes > 0) imported++;
+        insertFeed.run(entry.title, entry.url, entry.siteUrl || '');
+        const feedRow = getFeedByUrl.get(entry.url);
+        if (feedRow) {
+          const r = insertSub.run(userId, feedRow.id, entry.title, folderId);
+          if (r.changes > 0) imported++;
+        }
       }
 
       // Trigger background refresh without blocking response too long
@@ -831,8 +984,8 @@ export function createApiRouter(db) {
     }
   });
 
-  router.get('/opml/export', (_req, res) => {
-    const xml = generateOpml(db);
+  router.get('/opml/export', (req, res) => {
+    const xml = generateOpml(db, req.user.id);
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
@@ -841,11 +994,9 @@ export function createApiRouter(db) {
     res.send(xml);
   });
 
-  // Settings
-  router.get('/settings', (_req, res) => {
-    const rows = db.prepare('SELECT key, value FROM settings').all();
-    const settings = {};
-    for (const r of rows) settings[r.key] = r.value;
+  // Settings (per-user preferences + global admin registration settings)
+  router.get('/settings', (req, res) => {
+    const settings = getUserSettings(db, req.user.id);
     res.json({ settings });
   });
 
@@ -858,28 +1009,30 @@ export function createApiRouter(db) {
     ) {
       return res.status(403).json({ error: 'Admin access required' });
     }
-    const upsert = db.prepare(
+    const upsertGlobal = db.prepare(
       'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
     );
+    const upsertUser = db.prepare(
+      'INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value'
+    );
+    const userId = req.user.id;
     for (const [k, v] of Object.entries(updates)) {
-      if (k === 'initial_seeded') continue;
+      if (k === 'initial_seeded' || k === 'starter_seeded') continue;
       if (k === 'registration_mode') {
         const mode = v === 'approval' || v === 'closed' ? v : 'open';
-        upsert.run('registration_mode', mode);
-        upsert.run('allow_public_registration', mode === 'open' ? 'true' : 'false');
+        upsertGlobal.run('registration_mode', mode);
+        upsertGlobal.run('allow_public_registration', mode === 'open' ? 'true' : 'false');
         continue;
       }
       if (k === 'allow_public_registration' && !Object.prototype.hasOwnProperty.call(updates, 'registration_mode')) {
         const isOpen = String(v) !== 'false';
-        upsert.run('allow_public_registration', isOpen ? 'true' : 'false');
-        upsert.run('registration_mode', isOpen ? 'open' : 'approval');
+        upsertGlobal.run('allow_public_registration', isOpen ? 'true' : 'false');
+        upsertGlobal.run('registration_mode', isOpen ? 'open' : 'approval');
         continue;
       }
-      upsert.run(String(k), String(v));
+      upsertUser.run(userId, String(k), String(v));
     }
-    const rows = db.prepare('SELECT key, value FROM settings').all();
-    const settings = {};
-    for (const r of rows) settings[r.key] = r.value;
+    const settings = getUserSettings(db, userId);
     res.json({ settings });
   });
 

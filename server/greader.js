@@ -110,9 +110,9 @@ function buildStreamQuery(db, queryParams, userId) {
     } else if (stream.includes('/label/')) {
       const label = stream.split('/label/')[1];
       conditions.push(
-        `(fol.name = ? OR EXISTS (SELECT 1 FROM article_tags at JOIN tags tg ON tg.id = at.tag_id WHERE at.article_id = a.id AND tg.name = ?))`
+        `(fol.name = ? OR EXISTS (SELECT 1 FROM article_tags at JOIN tags tg ON tg.id = at.tag_id WHERE at.article_id = a.id AND tg.name = ? AND tg.user_id = ?))`
       );
-      params.push(label, label);
+      params.push(label, label, userId);
     }
   }
 
@@ -144,16 +144,17 @@ function buildStreamQuery(db, queryParams, userId) {
         uas.read_at AS read_at,
         COALESCE(uas.is_starred, 0) AS is_starred,
         COALESCE(uas.is_read_later, 0) AS is_read_later,
-        f.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
+        us.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
        FROM articles a
+       JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
        JOIN feeds f ON f.id = a.feed_id
-       LEFT JOIN folders fol ON fol.id = f.folder_id
+       LEFT JOIN folders fol ON fol.id = us.folder_id
        LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
        ${whereClause}
        ORDER BY a.published_at ${orderDir}, a.id ${orderDir}
        LIMIT ? OFFSET ?`
     )
-    .all(userId, ...params, limit, offset);
+    .all(userId, userId, ...params, limit, offset);
 
   return { rows, nextContinuation: rows.length === limit ? String(offset + limit) : undefined };
 }
@@ -227,15 +228,17 @@ export function createGreaderRouter(db) {
     res.type('text/plain').send(`rissly-${Date.now()}`);
   });
 
-  router.get('/reader/api/0/subscription/list', (_req, res) => {
+  router.get('/reader/api/0/subscription/list', (req, res) => {
     const feeds = db
       .prepare(
-        `SELECT f.*, fol.name AS folder_name
-         FROM feeds f
-         LEFT JOIN folders fol ON fol.id = f.folder_id
-         ORDER BY f.title COLLATE NOCASE`
+        `SELECT f.*, us.title AS title, fol.name AS folder_name
+         FROM user_subscriptions us
+         JOIN feeds f ON f.id = us.feed_id
+         LEFT JOIN folders fol ON fol.id = us.folder_id
+         WHERE us.user_id = ?
+         ORDER BY us.title COLLATE NOCASE`
       )
-      .all();
+      .all(req.user.id);
 
     const subscriptions = feeds.map((f) => ({
       id: `feed/${f.id}`,
@@ -261,6 +264,7 @@ export function createGreaderRouter(db) {
     const s = String(req.body?.s || '');
     const t = req.body?.t ? String(req.body.t).trim() : undefined;
     const a = req.body?.a ? String(req.body.a) : undefined;
+    const userId = req.user.id;
 
     if (ac === 'subscribe' && s.startsWith('feed/')) {
       const feedUrl = s.slice(5);
@@ -269,17 +273,26 @@ export function createGreaderRouter(db) {
         let folderId = null;
         if (a && a.includes('/label/')) {
           const folderName = a.split('/label/')[1];
-          db.prepare('INSERT OR IGNORE INTO folders (name) VALUES (?)').run(folderName);
-          folderId = db.prepare('SELECT id FROM folders WHERE name = ?').get(folderName)?.id ?? null;
+          db.prepare('INSERT OR IGNORE INTO folders (user_id, name) VALUES (?, ?)').run(
+            userId,
+            folderName
+          );
+          folderId =
+            db
+              .prepare('SELECT id FROM folders WHERE user_id = ? AND name = ?')
+              .get(userId, folderName)?.id ?? null;
         }
-        const result = db
-          .prepare(
-            `INSERT OR IGNORE INTO feeds (title, url, site_url, folder_id)
+        const feedTitle = t || parsed.title || resolvedUrl;
+        db.prepare(
+          `INSERT OR IGNORE INTO feeds (title, url, site_url)
+           VALUES (?, ?, ?)`
+        ).run(feedTitle, resolvedUrl, parsed.link || '');
+        const feed = db.prepare('SELECT * FROM feeds WHERE url = ?').get(resolvedUrl);
+        if (feed) {
+          db.prepare(
+            `INSERT OR IGNORE INTO user_subscriptions (user_id, feed_id, title, folder_id)
              VALUES (?, ?, ?, ?)`
-          )
-          .run(t || parsed.title || resolvedUrl, resolvedUrl, parsed.link || '', folderId);
-        if (result.changes > 0) {
-          const feed = db.prepare('SELECT * FROM feeds WHERE id = ?').get(result.lastInsertRowid);
+          ).run(userId, feed.id, feedTitle, folderId);
           await refreshFeed(db, feed);
         }
         return res.type('text/plain').send('OK');
@@ -296,16 +309,31 @@ export function createGreaderRouter(db) {
 
       if (feed) {
         if (ac === 'unsubscribe') {
-          db.prepare('DELETE FROM feeds WHERE id = ?').run(feed.id);
+          db.prepare(
+            'DELETE FROM user_subscriptions WHERE user_id = ? AND feed_id = ?'
+          ).run(userId, feed.id);
+          db.prepare(
+            'DELETE FROM feeds WHERE id = ? AND NOT EXISTS (SELECT 1 FROM user_subscriptions WHERE feed_id = ?)'
+          ).run(feed.id, feed.id);
         } else if (ac === 'edit') {
           if (t) {
-            db.prepare('UPDATE feeds SET title = ? WHERE id = ?').run(t, feed.id);
+            db.prepare(
+              'UPDATE user_subscriptions SET title = ? WHERE user_id = ? AND feed_id = ?'
+            ).run(t, userId, feed.id);
           }
           if (a && a.includes('/label/')) {
             const folderName = a.split('/label/')[1];
-            db.prepare('INSERT OR IGNORE INTO folders (name) VALUES (?)').run(folderName);
-            const folderId = db.prepare('SELECT id FROM folders WHERE name = ?').get(folderName)?.id ?? null;
-            db.prepare('UPDATE feeds SET folder_id = ? WHERE id = ?').run(folderId, feed.id);
+            db.prepare('INSERT OR IGNORE INTO folders (user_id, name) VALUES (?, ?)').run(
+              userId,
+              folderName
+            );
+            const folderId =
+              db
+                .prepare('SELECT id FROM folders WHERE user_id = ? AND name = ?')
+                .get(userId, folderName)?.id ?? null;
+            db.prepare(
+              'UPDATE user_subscriptions SET folder_id = ? WHERE user_id = ? AND feed_id = ?'
+            ).run(folderId, userId, feed.id);
           }
         }
       }
@@ -314,9 +342,13 @@ export function createGreaderRouter(db) {
     res.type('text/plain').send('OK');
   });
 
-  router.get('/reader/api/0/tag/list', (_req, res) => {
-    const folders = db.prepare('SELECT name FROM folders ORDER BY name').all();
-    const tags = db.prepare('SELECT name FROM tags ORDER BY name').all();
+  router.get('/reader/api/0/tag/list', (req, res) => {
+    const folders = db
+      .prepare('SELECT name FROM folders WHERE user_id = ? ORDER BY name')
+      .all(req.user.id);
+    const tags = db
+      .prepare('SELECT name FROM tags WHERE user_id = ? ORDER BY name')
+      .all(req.user.id);
 
     const list = [
       { id: 'user/-/state/com.google/starred' },
@@ -339,13 +371,14 @@ export function createGreaderRouter(db) {
         `SELECT f.id,
           COUNT(a.id) AS unread_count,
           MAX(a.published_at) AS newest_at
-         FROM feeds f
+         FROM user_subscriptions us
+         JOIN feeds f ON f.id = us.feed_id
          LEFT JOIN articles a ON a.feed_id = f.id
          LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
-         WHERE a.id IS NULL OR COALESCE(uas.is_read, 0) = 0
+         WHERE us.user_id = ? AND (a.id IS NULL OR COALESCE(uas.is_read, 0) = 0)
          GROUP BY f.id`
       )
-      .all(req.user.id);
+      .all(req.user.id, req.user.id);
 
     const unreadcounts = rows
       .filter((r) => r.unread_count > 0)
@@ -419,14 +452,15 @@ export function createGreaderRouter(db) {
           uas.read_at AS read_at,
           COALESCE(uas.is_starred, 0) AS is_starred,
           COALESCE(uas.is_read_later, 0) AS is_read_later,
-          f.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
+          us.title AS feed_title, f.site_url AS feed_site_url, fol.name AS folder_name
          FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
          JOIN feeds f ON f.id = a.feed_id
-         LEFT JOIN folders fol ON fol.id = f.folder_id
+         LEFT JOIN folders fol ON fol.id = us.folder_id
          LEFT JOIN user_article_states uas ON uas.article_id = a.id AND uas.user_id = ?
          WHERE a.id IN (${placeholders})`
       )
-      .all(req.user.id, ...ids);
+      .all(req.user.id, req.user.id, ...ids);
 
     res.json({
       id: 'user/-/state/com.google/reading-list',
@@ -488,33 +522,38 @@ export function createGreaderRouter(db) {
       if (/^\d+$/.test(feedKey)) {
         db.prepare(
           `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-           SELECT ?, id, 1, ? FROM articles WHERE feed_id = ?
+           SELECT ?, a.id, 1, ?
+           FROM articles a
+           JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
+           WHERE a.feed_id = ?
            ON CONFLICT(user_id, article_id) DO UPDATE SET
              is_read = 1,
              read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-        ).run(userId, now, Number(feedKey));
+        ).run(userId, now, userId, Number(feedKey));
       }
     } else if (s.includes('/label/')) {
       const label = s.split('/label/')[1];
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-         SELECT ?, id, 1, ? FROM articles
-         WHERE feed_id IN (
-           SELECT f.id FROM feeds f JOIN folders fol ON fol.id = f.folder_id WHERE fol.name = ?
-         )
+         SELECT ?, a.id, 1, ?
+         FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
+         JOIN folders fol ON fol.id = us.folder_id
+         WHERE fol.name = ? AND fol.user_id = ?
          ON CONFLICT(user_id, article_id) DO UPDATE SET
            is_read = 1,
            read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-      ).run(userId, now, label);
+      ).run(userId, now, userId, label, userId);
     } else {
       db.prepare(
         `INSERT INTO user_article_states (user_id, article_id, is_read, read_at)
-         SELECT ?, id, 1, ? FROM articles
-         WHERE 1=1
+         SELECT ?, a.id, 1, ?
+         FROM articles a
+         JOIN user_subscriptions us ON us.feed_id = a.feed_id AND us.user_id = ?
          ON CONFLICT(user_id, article_id) DO UPDATE SET
            is_read = 1,
            read_at = COALESCE(user_article_states.read_at, excluded.read_at)`
-      ).run(userId, now);
+      ).run(userId, now, userId);
     }
 
     res.type('text/plain').send('OK');

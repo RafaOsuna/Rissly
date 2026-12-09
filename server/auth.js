@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import express from 'express';
+import { seedStarterDataForUser } from './db.js';
 
 const SESSION_COOKIE = 'rissly_session';
 const SESSION_TTL_DAYS = 30;
@@ -254,6 +255,7 @@ export function createAuthRouter(db) {
         message: 'Registration request submitted and pending administrator approval',
       });
     }
+    seedStarterDataForUser(db, user.id);
     const { token } = createSession(db, user.id);
     setSessionCookie(res, token);
     res.status(201).json({ user });
@@ -286,6 +288,7 @@ export function createAuthRouter(db) {
         .json({ error: 'Your account is pending administrator approval' });
     }
 
+    seedStarterDataForUser(db, row.id);
     const { token } = createSession(db, row.id);
     setSessionCookie(res, token);
     res.json({ user: sanitizeUser(row) });
@@ -466,6 +469,7 @@ export function createAuthRouter(db) {
         return res.redirect('/?auth_pending=1');
       }
 
+      seedStarterDataForUser(db, user.id);
       const { token } = createSession(db, user.id);
       setSessionCookie(res, token);
       res.redirect('/');
