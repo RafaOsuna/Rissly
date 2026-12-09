@@ -20,6 +20,11 @@ import {
   Check,
   ArrowLeft,
   ArrowRight,
+  Headphones,
+  Video,
+  Play,
+  Pause,
+  Download,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -70,6 +75,9 @@ export default function ArticleReader({
   fetchingFull,
   onAddTag,
   onRemoveTag,
+  onPlayEpisode,
+  playingEpisodeId,
+  isEpisodePlaying,
 }) {
   const { t, dateLocale } = useI18n();
   const [copiedType, setCopiedType] = useState('');
@@ -530,6 +538,84 @@ export default function ArticleReader({
               </div>
             )}
           </div>
+
+          {/* Podcast / Video Enclosure */}
+          {article.enclosure_url && (
+            <div className="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 p-3.5">
+              {article.enclosure_type?.startsWith('video/') ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Video className="w-4 h-4 text-orange-500" />
+                      {t('articles.videoEpisode')}
+                    </span>
+                    <a
+                      href={article.enclosure_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                      className="inline-flex items-center gap-1 text-slate-500 hover:text-orange-500"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      {t('articles.downloadMedia')}
+                    </a>
+                  </div>
+                  <video
+                    controls
+                    preload="metadata"
+                    src={article.enclosure_url}
+                    className="w-full rounded-lg max-h-96 bg-black"
+                  />
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => onPlayEpisode?.(article)}
+                      className="w-10 h-10 rounded-full bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-sm cursor-pointer transition"
+                      aria-label={
+                        playingEpisodeId === article.id && isEpisodePlaying
+                          ? t('articles.pauseEpisode')
+                          : t('articles.playEpisode')
+                      }
+                    >
+                      {playingEpisodeId === article.id && isEpisodePlaying ? (
+                        <Pause className="w-4 h-4" />
+                      ) : (
+                        <Play className="w-4 h-4 ml-0.5" />
+                      )}
+                    </button>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                        <Headphones className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                        <span>
+                          {playingEpisodeId === article.id && isEpisodePlaying
+                            ? t('articles.playing')
+                            : t('articles.podcastEpisode')}
+                        </span>
+                      </div>
+                      {article.enclosure_length > 0 && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {(article.enclosure_length / (1024 * 1024)).toFixed(1)} MB
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <a
+                    href={article.enclosure_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:border-orange-500 hover:text-orange-500 transition shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    {t('articles.downloadMedia')}
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Content */}
           <div

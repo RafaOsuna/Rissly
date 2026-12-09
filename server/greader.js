@@ -60,7 +60,7 @@ function formatArticleAsGreaderItem(row, folderName) {
   if (row.is_starred) categories.push('user/-/state/com.google/starred');
   if (folderName) categories.push(`user/-/label/${folderName}`);
 
-  return {
+  const item = {
     id: toHexItemId(row.id),
     crawlTimeMsec: String(pubMs),
     timestampUsec: String(pubMs * 1000),
@@ -85,6 +85,16 @@ function formatArticleAsGreaderItem(row, folderName) {
       htmlUrl: row.feed_site_url || '',
     },
   };
+  if (row.enclosure_url) {
+    item.enclosure = [
+      {
+        href: row.enclosure_url,
+        type: row.enclosure_type || 'audio/mpeg',
+        length: row.enclosure_length || 0,
+      },
+    ];
+  }
+  return item;
 }
 
 function buildStreamQuery(db, queryParams, userId) {

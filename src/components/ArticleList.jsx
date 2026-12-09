@@ -8,6 +8,8 @@ import {
   Clock,
   Inbox,
   CheckCheck,
+  Headphones,
+  Video,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -170,9 +172,27 @@ export default function ArticleList({
                   </p>
                 )}
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 mt-auto">
-                  <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {article.reading_time} {t('articles.minRead')}
+                  <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {article.reading_time} {t('articles.minRead')}
+                    </span>
+                    {article.enclosure_url && (
+                      <span
+                        title={
+                          article.enclosure_type?.startsWith('video/')
+                            ? t('articles.videoEpisode')
+                            : t('articles.podcastEpisode')
+                        }
+                        className="inline-flex items-center text-orange-500"
+                      >
+                        {article.enclosure_type?.startsWith('video/') ? (
+                          <Video className="w-3.5 h-3.5" />
+                        ) : (
+                          <Headphones className="w-3.5 h-3.5" />
+                        )}
+                      </span>
+                    )}
                   </span>
                   <ActionButtons article={article} />
                 </div>
@@ -304,6 +324,22 @@ export default function ArticleList({
                 <span className="hidden sm:inline shrink-0">
                   {article.reading_time} {t('articles.minRead')}
                 </span>
+                {article.enclosure_url && (
+                  <span
+                    title={
+                      article.enclosure_type?.startsWith('video/')
+                        ? t('articles.videoEpisode')
+                        : t('articles.podcastEpisode')
+                    }
+                    className="inline-flex items-center text-orange-500 shrink-0"
+                  >
+                    {article.enclosure_type?.startsWith('video/') ? (
+                      <Video className="w-3.5 h-3.5" />
+                    ) : (
+                      <Headphones className="w-3.5 h-3.5" />
+                    )}
+                  </span>
+                )}
               </div>
 
               <h3

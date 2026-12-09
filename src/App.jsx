@@ -5,6 +5,7 @@ import ArticleList from './components/ArticleList.jsx';
 import ArticleReader, { DEFAULT_SHARE_OPTIONS } from './components/ArticleReader.jsx';
 import AuthPage from './components/AuthPage.jsx';
 import SubscriptionManagerModal from './components/SubscriptionManagerModal.jsx';
+import PodcastPlayer from './components/PodcastPlayer.jsx';
 import { AddFeedModal, SettingsModal } from './components/Modals.jsx';
 import { api } from './api/client.js';
 import { useI18n } from './i18n/index.jsx';
@@ -106,6 +107,8 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshProgress, setRefreshProgress] = useState(null);
   const [fetchingFull, setFetchingFull] = useState(false);
+  const [playingEpisode, setPlayingEpisode] = useState(null);
+  const [isEpisodePlaying, setIsEpisodePlaying] = useState(false);
 
   const [activeModal, setActiveModal] = useState(null);
   const searchInputRef = useRef(null);
@@ -976,6 +979,16 @@ export default function App() {
                 fetchingFull={fetchingFull}
                 onAddTag={handleAddTag}
                 onRemoveTag={handleRemoveTag}
+                onPlayEpisode={(ep) => {
+                  if (playingEpisode?.id === ep.id) {
+                    setIsEpisodePlaying((p) => !p);
+                  } else {
+                    setPlayingEpisode(ep);
+                    setIsEpisodePlaying(true);
+                  }
+                }}
+                playingEpisodeId={playingEpisode?.id}
+                isEpisodePlaying={isEpisodePlaying}
               />
             </div>
           )}
@@ -1085,6 +1098,17 @@ export default function App() {
           }}
         />
       )}
+
+      <PodcastPlayer
+        episode={playingEpisode}
+        isPlaying={isEpisodePlaying}
+        onPlayingChange={setIsEpisodePlaying}
+        onSelectEpisode={(ep) => setSelectedArticle(ep)}
+        onClose={() => {
+          setIsEpisodePlaying(false);
+          setPlayingEpisode(null);
+        }}
+      />
     </div>
   );
 }

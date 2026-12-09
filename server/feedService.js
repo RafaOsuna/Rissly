@@ -99,6 +99,9 @@ export function estimateReadingTime(text) {
 }
 
 function extractImage(item, htmlContent) {
+  if (item.itunes?.image) {
+    return item.itunes.image;
+  }
   if (item.enclosure?.url && /\.(jpg|jpeg|png|webp|gif|avif)/i.test(item.enclosure.url)) {
     return item.enclosure.url;
   }
@@ -122,6 +125,41 @@ function extractImage(item, htmlContent) {
     }
   }
   return '';
+}
+
+const AUDIO_EXT_RE = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)(?:$|[?#])/i;
+const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogv)(?:$|[?#])/i;
+
+function inferMediaType(url, declaredType = '') {
+  const t = String(declaredType || '').toLowerCase().trim();
+  if (t.startsWith('audio/') || t.startsWith('video/')) return t;
+  if (AUDIO_EXT_RE.test(url)) return 'audio/mpeg';
+  if (VIDEO_EXT_RE.test(url)) return 'video/mp4';
+  return '';
+}
+
+export function extractEnclosure(item) {
+  if (item?.enclosure?.url) {
+    const url = String(item.enclosure.url).trim();
+    const type = inferMediaType(url, item.enclosure.type);
+    if (type) {
+      const len = Number(item.enclosure.length) || 0;
+      return { url, type, length: len > 0 ? len : 0 };
+    }
+  }
+  if (Array.isArray(item?.mediaContent)) {
+    for (const mc of item.mediaContent) {
+      const url = String(mc?.$?.url || '').trim();
+      if (!url) continue;
+      const declared = mc?.$?.type || (mc?.$?.medium === 'audio' ? 'audio/mpeg' : mc?.$?.medium === 'video' ? 'video/mp4' : '');
+      const type = inferMediaType(url, declared);
+      if (type) {
+        const len = Number(mc?.$?.fileSize) || 0;
+        return { url, type, length: len > 0 ? len : 0 };
+      }
+    }
+  }
+  return { url: '', type: '', length: 0 };
 }
 
 function getFaviconUrl(siteUrl, feedUrl) {
@@ -315,8 +353,8 @@ export async function refreshFeed(db, feed) {
 
     const insertArticle = db.prepare(`
       INSERT OR IGNORE INTO articles
-        (feed_id, guid, title, url, author, summary, content, image_url, published_at, reading_time)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (feed_id, guid, title, url, author, summary, content, image_url, enclosure_url, enclosure_type, enclosure_length, published_at, reading_time)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     let addedCount = 0;
@@ -333,6 +371,7 @@ export async function refreshFeed(db, feed) {
         320
       );
       const imageUrl = extractImage(item, rawContent);
+      const enclosure = extractEnclosure(item);
       const publishedDate = item.isoDate || item.pubDate;
       let publishedAt = now;
       if (publishedDate) {
@@ -354,6 +393,9 @@ export async function refreshFeed(db, feed) {
         plainSummary,
         cleanedContent,
         imageUrl,
+        enclosure.url,
+        enclosure.type,
+        enclosure.length,
         publishedAt,
         readingTime
       );

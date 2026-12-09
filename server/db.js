@@ -142,6 +142,9 @@ function initSchema(db) {
       content TEXT DEFAULT '',
       full_content TEXT DEFAULT '',
       image_url TEXT DEFAULT '',
+      enclosure_url TEXT DEFAULT '',
+      enclosure_type TEXT DEFAULT '',
+      enclosure_length INTEGER NOT NULL DEFAULT 0,
       published_at TEXT NOT NULL DEFAULT (datetime('now')),
       is_read INTEGER NOT NULL DEFAULT 0,
       read_at TEXT,
@@ -233,6 +236,18 @@ function initSchema(db) {
   }
   if (!feedCols.some((c) => c.name === 'last_article_at')) {
     db.exec('ALTER TABLE feeds ADD COLUMN last_article_at TEXT');
+  }
+
+  // Safe migration for podcast/enclosure columns on existing databases
+  const articleCols = db.prepare('PRAGMA table_info(articles)').all();
+  if (!articleCols.some((c) => c.name === 'enclosure_url')) {
+    db.exec("ALTER TABLE articles ADD COLUMN enclosure_url TEXT DEFAULT ''");
+  }
+  if (!articleCols.some((c) => c.name === 'enclosure_type')) {
+    db.exec("ALTER TABLE articles ADD COLUMN enclosure_type TEXT DEFAULT ''");
+  }
+  if (!articleCols.some((c) => c.name === 'enclosure_length')) {
+    db.exec('ALTER TABLE articles ADD COLUMN enclosure_length INTEGER NOT NULL DEFAULT 0');
   }
 
   // Safe migration from single-tenant schema (v0.20.0) to multi-tenant schema

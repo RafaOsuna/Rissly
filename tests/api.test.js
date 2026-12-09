@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { resetDbForTests } from '../server/db.js';
 import { createApp } from '../server/index.js';
-import { parseOpml, generateOpml, applyRulesToArticle, computeFeedHealth } from '../server/feedService.js';
+import { parseOpml, generateOpml, applyRulesToArticle, computeFeedHealth, extractEnclosure } from '../server/feedService.js';
 
 describe('Rissly Backend & API', () => {
   let db;
@@ -660,5 +660,69 @@ describe('Rissly Backend & API', () => {
     assert.ok(['healthy', 'warning', 'error', 'stale'].includes(firstFeed.health_status));
     assert.equal(typeof firstFeed.consecutive_errors, 'number');
     assert.equal(typeof firstFeed.article_count, 'number');
+  });
+
+  it('Podcast & media enclosures are extracted, returned in /api/articles, and exposed in greader API', async () => {
+    const audioEnc = extractEnclosure({
+      enclosure: { url: 'https://cdn.example.com/ep1.mp3', type: 'audio/mpeg', length: '1234567' },
+    });
+    assert.equal(audioEnc.url, 'https://cdn.example.com/ep1.mp3');
+    assert.equal(audioEnc.type, 'audio/mpeg');
+    assert.equal(audioEnc.length, 1234567);
+
+    const inferredVideo = extractEnclosure({
+      mediaContent: [{ $: { url: 'https://cdn.example.com/video.mp4', medium: 'video' } }],
+    });
+    assert.equal(inferredVideo.url, 'https://cdn.example.com/video.mp4');
+    assert.equal(inferredVideo.type, 'video/mp4');
+
+    const ignoredImage = extractEnclosure({
+      enclosure: { url: 'https://cdn.example.com/cover.jpg', type: 'image/jpeg' },
+    });
+    assert.equal(ignoredImage.url, '');
+
+    const feedRow = db.prepare('SELECT id FROM feeds LIMIT 1').get();
+    const ins = db
+      .prepare(
+        `INSERT INTO articles (feed_id, guid, title, url, enclosure_url, enclosure_type, enclosure_length)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        feedRow.id,
+        'podcast-ep-guid-1',
+        'Podcast Episode 42',
+        'https://example.com/ep42',
+        'https://cdn.example.com/ep42.mp3',
+        'audio/mpeg',
+        5242880
+      );
+    const articleId = Number(ins.lastInsertRowid);
+
+    const artRes = await (
+      await fetch(`${baseUrl}/api/articles?q=Podcast+Episode+42`, {
+        headers: { Cookie: adminCookie },
+      })
+    ).json();
+    const ep = artRes.articles.find((a) => a.id === articleId);
+    assert.ok(ep);
+    assert.equal(ep.enclosure_url, 'https://cdn.example.com/ep42.mp3');
+    assert.equal(ep.enclosure_type, 'audio/mpeg');
+    assert.equal(ep.enclosure_length, 5242880);
+
+    const loginRes = await fetch(`${baseUrl}/api/greader.php/accounts/ClientLogin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ Email: 'adminuser', Passwd: 'password123' }),
+    });
+    const authToken = (await loginRes.text()).match(/Auth=(.+)/)[1].trim();
+    const streamRes = await (
+      await fetch(`${baseUrl}/api/greader.php/reader/api/0/stream/contents?n=50`, {
+        headers: { Authorization: `GoogleLogin auth=${authToken}` },
+      })
+    ).json();
+    const grItem = streamRes.items.find((i) => i.title === 'Podcast Episode 42');
+    assert.ok(grItem);
+    assert.equal(grItem.enclosure[0].href, 'https://cdn.example.com/ep42.mp3');
+    assert.equal(grItem.enclosure[0].type, 'audio/mpeg');
   });
 });
