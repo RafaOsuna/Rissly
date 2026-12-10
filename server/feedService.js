@@ -453,6 +453,28 @@ export async function refreshAllFeeds(db) {
 }
 
 /**
+ * Refresh all feeds subscribed by a specific user.
+ */
+export async function refreshUserFeeds(db, userId) {
+  const feeds = db
+    .prepare(
+      `SELECT f.*
+       FROM feeds f
+       JOIN user_subscriptions us ON us.feed_id = f.id
+       WHERE us.user_id = ?`
+    )
+    .all(userId);
+  const results = [];
+  const batchSize = 5;
+  for (let i = 0; i < feeds.length; i += batchSize) {
+    const batch = feeds.slice(i, i + batchSize);
+    const batchResults = await Promise.all(batch.map((f) => refreshFeed(db, f)));
+    results.push(...batchResults);
+  }
+  return results;
+}
+
+/**
  * Fetch full webpage and extract clean readable article HTML using @mozilla/readability.
  */
 export async function fetchFullArticleContent(articleUrl) {

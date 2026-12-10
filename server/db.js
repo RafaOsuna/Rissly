@@ -91,6 +91,7 @@ function initSchema(db) {
       token TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires_at TEXT NOT NULL,
+      remember_me INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -224,6 +225,12 @@ function initSchema(db) {
   }
   if (!userCols.some((c) => c.name === 'status')) {
     db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+  }
+
+  // Safe migration for remember_me on sessions table
+  const sessionCols = db.prepare('PRAGMA table_info(sessions)').all();
+  if (!sessionCols.some((c) => c.name === 'remember_me')) {
+    db.exec('ALTER TABLE sessions ADD COLUMN remember_me INTEGER NOT NULL DEFAULT 0');
   }
 
   // Safe migration for feed health columns on existing databases

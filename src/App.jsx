@@ -336,6 +336,14 @@ export default function App() {
   }, [authState.user, selection, sort, unreadOnly, searchQuery]);
 
   useEffect(() => {
+    const onUnauthorized = () => {
+      setAuthState((prev) => ({ ...prev, user: null }));
+    };
+    window.addEventListener('rissly:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('rissly:unauthorized', onUnauthorized);
+  }, []);
+
+  useEffect(() => {
     api
       .getAuthMe()
       .then((res) => {
@@ -353,6 +361,15 @@ export default function App() {
         setAuthState((prev) => ({ ...prev, loading: false }));
       });
   }, []);
+
+  useEffect(() => {
+    if (!authState.user) return;
+    const tmr = setTimeout(() => {
+      loadOverview();
+      loadArticles();
+    }, 3000);
+    return () => clearTimeout(tmr);
+  }, [authState.user?.id]);
 
   useEffect(() => {
     loadOverview();

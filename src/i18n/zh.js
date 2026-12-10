@@ -287,6 +287,7 @@ export default {
   auth: {
     signIn: '登录',
     register: '注册',
+    rememberMe7Days: '7 天内免重新登录',
     createAccount: '创建账户',
     signOut: '退出登录',
     username: '用户名',

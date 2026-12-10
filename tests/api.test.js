@@ -13,6 +13,7 @@ describe('Rissly Backend & API', () => {
   let userCookie = '';
 
   before(async () => {
+    process.env.RISSLY_SKIP_LOGIN_REFRESH = '1';
     db = resetDbForTests(':memory:');
     const { app } = createApp(db);
     await new Promise((resolve) => {
@@ -724,5 +725,78 @@ describe('Rissly Backend & API', () => {
     assert.ok(grItem);
     assert.equal(grItem.enclosure[0].href, 'https://cdn.example.com/ep42.mp3');
     assert.equal(grItem.enclosure[0].type, 'audio/mpeg');
+  });
+
+  it('Session expires after 2h of inactivity, slides on activity, and supports 7-day rememberMe', async () => {
+    const loginIdle = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'adminuser', password: 'password123' }),
+    });
+    assert.equal(loginIdle.status, 200);
+    const idleSetCookie = loginIdle.headers.get('set-cookie');
+    assert.ok(idleSetCookie.includes('Max-Age=7200'));
+    const idleCookie = idleSetCookie.split(';')[0];
+    const idleToken = decodeURIComponent(idleCookie.split('=')[1]);
+
+    const rowBefore = db
+      .prepare('SELECT expires_at, remember_me FROM sessions WHERE token = ?')
+      .get(idleToken);
+    assert.equal(rowBefore.remember_me, 0);
+
+    // Simulate 1h59m elapsed -> activity slides expires_at forward by 2h
+    const almostExpired = new Date(Date.now() + 60 * 1000).toISOString();
+    db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(
+      almostExpired,
+      idleToken
+    );
+
+    const activeRes = await fetch(`${baseUrl}/api/overview`, {
+      headers: { Cookie: idleCookie },
+    });
+    assert.equal(activeRes.status, 200);
+    const rowSlid = db
+      .prepare('SELECT expires_at FROM sessions WHERE token = ?')
+      .get(idleToken);
+    assert.ok(
+      new Date(rowSlid.expires_at).getTime() - Date.now() > 110 * 60 * 1000
+    );
+
+    // Simulate >2h inactivity -> request returns 401 and deletes session
+    const expiredTs = new Date(Date.now() - 1000).toISOString();
+    db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(
+      expiredTs,
+      idleToken
+    );
+    const expiredRes = await fetch(`${baseUrl}/api/overview`, {
+      headers: { Cookie: idleCookie },
+    });
+    assert.equal(expiredRes.status, 401);
+    assert.equal(
+      db.prepare('SELECT 1 FROM sessions WHERE token = ?').get(idleToken),
+      undefined
+    );
+
+    // Login with rememberMe: true -> 7-day session (Max-Age=604800)
+    const loginRemember = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'adminuser',
+        password: 'password123',
+        rememberMe: true,
+      }),
+    });
+    assert.equal(loginRemember.status, 200);
+    const remSetCookie = loginRemember.headers.get('set-cookie');
+    assert.ok(remSetCookie.includes('Max-Age=604800'));
+    const remToken = decodeURIComponent(remSetCookie.split(';')[0].split('=')[1]);
+    const remRow = db
+      .prepare('SELECT expires_at, remember_me FROM sessions WHERE token = ?')
+      .get(remToken);
+    assert.equal(remRow.remember_me, 1);
+    assert.ok(
+      new Date(remRow.expires_at).getTime() - Date.now() > 6 * 24 * 60 * 60 * 1000
+    );
   });
 });

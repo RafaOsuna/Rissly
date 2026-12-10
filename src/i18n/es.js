@@ -287,6 +287,7 @@ export default {
   auth: {
     signIn: 'Iniciar sesión',
     register: 'Registrarse',
+    rememberMe7Days: 'No volver a pedir identificación en 7 días',
     createAccount: 'Crear cuenta',
     signOut: 'Cerrar sesión',
     username: 'Usuario',

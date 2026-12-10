@@ -1,9 +1,11 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { seedStarterDataForUser } from './db.js';
+import { refreshUserFeeds } from './feedService.js';
 
 const SESSION_COOKIE = 'rissly_session';
-const SESSION_TTL_DAYS = 30;
+const IDLE_SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours of inactivity
+const REMEMBER_SESSION_TTL_DAYS = 7; // 7 days when "Remember me" is checked
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -37,6 +39,8 @@ export function sanitizeUser(row) {
   const {
     password_hash: _ignored,
     api_password_hash: apiHash,
+    expires_at: _exp,
+    remember_me: _rem,
     ...safe
   } = row;
   return {
@@ -45,21 +49,25 @@ export function sanitizeUser(row) {
   };
 }
 
-export function createSession(db, userId) {
+export function createSession(db, userId, { rememberMe = false } = {}) {
   const token = crypto.randomBytes(32).toString('hex');
-  const expiresAt = new Date(
-    Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000
-  ).toISOString();
+  const ttlMs = rememberMe
+    ? REMEMBER_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000
+    : IDLE_SESSION_TTL_MS;
+  const expiresAt = new Date(Date.now() + ttlMs).toISOString();
   db.prepare(
-    'INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)'
-  ).run(token, userId, expiresAt);
-  return { token, expiresAt };
+    'INSERT INTO sessions (token, user_id, expires_at, remember_me) VALUES (?, ?, ?, ?)'
+  ).run(token, userId, expiresAt, rememberMe ? 1 : 0);
+  return { token, expiresAt, rememberMe: Boolean(rememberMe) };
 }
 
-function setSessionCookie(res, token) {
+function setSessionCookie(res, token, rememberMe = false) {
+  const maxAge = rememberMe
+    ? REMEMBER_SESSION_TTL_DAYS * 24 * 60 * 60
+    : Math.floor(IDLE_SESSION_TTL_MS / 1000);
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_TTL_DAYS * 24 * 60 * 60}`
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}`
   );
 }
 
@@ -70,14 +78,14 @@ function clearSessionCookie(res) {
   );
 }
 
-export function getUserFromRequest(db, req) {
+export function getUserFromRequest(db, req, res = null) {
   const cookies = parseCookies(req.headers.cookie || '');
   const token = cookies[SESSION_COOKIE];
   if (!token) return null;
 
   const row = db
     .prepare(
-      `SELECT u.*, s.expires_at
+      `SELECT u.*, s.expires_at, s.remember_me
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token = ?`
@@ -90,12 +98,25 @@ export function getUserFromRequest(db, req) {
     return null;
   }
   if (row.status && row.status !== 'active') return null;
+
+  // Slide 2-hour idle timeout on activity for non-remembered sessions
+  if (!row.remember_me) {
+    const nextExpires = new Date(Date.now() + IDLE_SESSION_TTL_MS).toISOString();
+    db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(
+      nextExpires,
+      token
+    );
+    if (res && !res.headersSent) {
+      setSessionCookie(res, token, false);
+    }
+  }
+
   return sanitizeUser(row);
 }
 
 export function requireAuth(db) {
   return (req, res, next) => {
-    const user = getUserFromRequest(db, req);
+    const user = getUserFromRequest(db, req, res);
     if (!user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
@@ -157,7 +178,7 @@ export function createAuthRouter(db) {
   const registerAttemptsByIp = new Map();
 
   router.get('/me', (req, res) => {
-    const user = getUserFromRequest(db, req);
+    const user = getUserFromRequest(db, req, res);
     const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get();
     const registrationMode = getRegistrationMode(db);
     res.json({
@@ -289,8 +310,12 @@ export function createAuthRouter(db) {
     }
 
     seedStarterDataForUser(db, row.id);
-    const { token } = createSession(db, row.id);
-    setSessionCookie(res, token);
+    const rememberMe = Boolean(req.body?.rememberMe);
+    const { token } = createSession(db, row.id, { rememberMe });
+    setSessionCookie(res, token, rememberMe);
+    if (process.env.RISSLY_SKIP_LOGIN_REFRESH !== '1') {
+      refreshUserFeeds(db, row.id).catch(() => {});
+    }
     res.json({ user: sanitizeUser(row) });
   });
 
@@ -368,6 +393,7 @@ export function createAuthRouter(db) {
     const redirectUri =
       process.env.GOOGLE_REDIRECT_URI ||
       `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+    const remember = req.query?.remember === '1' || req.query?.remember === 'true';
     const params = new URLSearchParams({
       client_id: process.env.GOOGLE_CLIENT_ID,
       redirect_uri: redirectUri,
@@ -375,6 +401,7 @@ export function createAuthRouter(db) {
       scope: 'openid email profile',
       access_type: 'online',
       prompt: 'select_account',
+      ...(remember ? { state: 'remember' } : {}),
     });
     res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
   });
@@ -470,8 +497,12 @@ export function createAuthRouter(db) {
       }
 
       seedStarterDataForUser(db, user.id);
-      const { token } = createSession(db, user.id);
-      setSessionCookie(res, token);
+      const rememberMe = req.query?.state === 'remember';
+      const { token } = createSession(db, user.id, { rememberMe });
+      setSessionCookie(res, token, rememberMe);
+      if (process.env.RISSLY_SKIP_LOGIN_REFRESH !== '1') {
+        refreshUserFeeds(db, user.id).catch(() => {});
+      }
       res.redirect('/');
     } catch {
       res.redirect('/?auth_error=google_failed');

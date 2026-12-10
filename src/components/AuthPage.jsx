@@ -26,6 +26,7 @@ export default function AuthPage({
   const [error, setError] = useState('');
   const [pendingMsg, setPendingMsg] = useState('');
   const [googleNotice, setGoogleNotice] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
 
   useEffect(() => {
     if (isClosedForever && mode !== 'login') {
@@ -53,7 +54,7 @@ export default function AuthPage({
       const res =
         mode === 'register'
           ? await api.register({ username, email, password })
-          : await api.login({ username, password });
+          : await api.login({ username, password, rememberMe });
       if (res?.pending) {
         setPendingMsg(t('auth.requestSubmitted'));
         setUsername('');
@@ -71,7 +72,9 @@ export default function AuthPage({
 
   const handleGoogleClick = () => {
     if (googleEnabled) {
-      window.location.href = '/api/auth/google';
+      window.location.href = rememberMe
+        ? '/api/auth/google?remember=1'
+        : '/api/auth/google';
     } else {
       setGoogleNotice(true);
     }
@@ -200,6 +203,18 @@ export default function AuthPage({
               />
             </div>
           </div>
+
+          {mode === 'login' && (
+            <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="rounded border-slate-300 dark:border-slate-700 text-orange-500 focus:ring-orange-500 cursor-pointer"
+              />
+              <span>{t('auth.rememberMe7Days')}</span>
+            </label>
+          )}
 
           {pendingMsg && (
             <div className="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-700 dark:text-emerald-300">
