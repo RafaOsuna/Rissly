@@ -37,6 +37,8 @@ export default function SubscriptionManagerModal({
   const [healthFilter, setHealthFilter] = useState('all');
   const [newFeedUrl, setNewFeedUrl] = useState('');
   const [newFeedFolder, setNewFeedFolder] = useState('');
+  const [creatingInlineFolder, setCreatingInlineFolder] = useState(false);
+  const [inlineFolderName, setInlineFolderName] = useState('');
   const [addingFeed, setAddingFeed] = useState(false);
   const [feedErr, setFeedErr] = useState('');
   const [editingFeedId, setEditingFeedId] = useState(null);
@@ -54,15 +56,37 @@ export default function SubscriptionManagerModal({
   const [opmlMsg, setOpmlMsg] = useState('');
   const [opmlErr, setOpmlErr] = useState('');
 
+  const handleCreateInlineFolder = async () => {
+    const name = inlineFolderName.trim();
+    if (!name) return;
+    setFeedErr('');
+    try {
+      const created = await api.createFolder(name);
+      setNewFeedFolder(String(created.id));
+      setInlineFolderName('');
+      setCreatingInlineFolder(false);
+      onChanged();
+    } catch (err) {
+      setFeedErr(err.message);
+    }
+  };
+
   const handleAddFeed = async (e) => {
     e.preventDefault();
     if (!newFeedUrl.trim()) return;
     setAddingFeed(true);
     setFeedErr('');
     try {
+      let targetFolderId = newFeedFolder;
+      if (creatingInlineFolder && inlineFolderName.trim()) {
+        const created = await api.createFolder(inlineFolderName.trim());
+        targetFolderId = String(created.id);
+        setInlineFolderName('');
+        setCreatingInlineFolder(false);
+      }
       await api.addFeed({
         url: newFeedUrl.trim(),
-        folderId: newFeedFolder || undefined,
+        folderId: targetFolderId && targetFolderId !== '__new__' ? targetFolderId : undefined,
       });
       setNewFeedUrl('');
       onChanged();
@@ -230,35 +254,82 @@ export default function SubscriptionManagerModal({
               {/* Add Feed Bar */}
               <form
                 onSubmit={handleAddFeed}
-                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row gap-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2"
               >
-                <input
-                  type="text"
-                  value={newFeedUrl}
-                  onChange={(e) => setNewFeedUrl(e.target.value)}
-                  placeholder={t('feeds.urlPlaceholder')}
-                  className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                />
-                <select
-                  value={newFeedFolder}
-                  onChange={(e) => setNewFeedFolder(e.target.value)}
-                  className="px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="">{t('feeds.noFolder')}</option>
-                  {folders.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="submit"
-                  disabled={addingFeed}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium disabled:opacity-60 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  {addingFeed ? t('feeds.subscribing') : t('feeds.subscribe')}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={newFeedUrl}
+                    onChange={(e) => setNewFeedUrl(e.target.value)}
+                    placeholder={t('feeds.urlPlaceholder')}
+                    className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                  <select
+                    value={creatingInlineFolder ? '__new__' : newFeedFolder}
+                    onChange={(e) => {
+                      if (e.target.value === '__new__') {
+                        setCreatingInlineFolder(true);
+                      } else {
+                        setCreatingInlineFolder(false);
+                        setNewFeedFolder(e.target.value);
+                      }
+                    }}
+                    className="px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="">{t('feeds.noFolder')}</option>
+                    {folders.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                    <option value="__new__">+ {t('feeds.createFolder')}...</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={addingFeed}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium disabled:opacity-60 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    {addingFeed ? t('feeds.subscribing') : t('feeds.subscribe')}
+                  </button>
+                </div>
+
+                {creatingInlineFolder && (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={inlineFolderName}
+                      onChange={(e) => setInlineFolderName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleCreateInlineFolder();
+                        }
+                      }}
+                      placeholder={t('feeds.folderNamePlaceholder')}
+                      autoFocus
+                      className="flex-1 px-3 py-1.5 text-sm rounded-xl border border-orange-500 bg-white dark:bg-slate-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCreateInlineFolder}
+                      className="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer"
+                      title={t('feeds.createFolder')}
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreatingInlineFolder(false);
+                        setInlineFolderName('');
+                      }}
+                      className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
               </form>
               {feedErr && (
                 <p className="text-xs text-rose-600 dark:text-rose-400">{feedErr}</p>

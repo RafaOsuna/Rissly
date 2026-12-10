@@ -81,8 +81,26 @@ export function AddFeedModal({ folders, onClose, onSubscribed }) {
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [folderId, setFolderId] = useState('');
+  const [localFolders, setLocalFolders] = useState(folders);
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const handleCreateInlineFolder = async () => {
+    const name = newFolderName.trim();
+    if (!name) return;
+    setError('');
+    try {
+      const created = await api.createFolder(name);
+      setLocalFolders((prev) => [...prev, created]);
+      setFolderId(String(created.id));
+      setNewFolderName('');
+      setCreatingFolder(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -90,10 +108,15 @@ export function AddFeedModal({ folders, onClose, onSubscribed }) {
     setLoading(true);
     setError('');
     try {
+      let targetFolderId = folderId;
+      if (creatingFolder && newFolderName.trim()) {
+        const created = await api.createFolder(newFolderName.trim());
+        targetFolderId = String(created.id);
+      }
       await api.addFeed({
         url: url.trim(),
         title: title.trim() || undefined,
-        folderId: folderId || undefined,
+        folderId: targetFolderId && targetFolderId !== '__new__' ? targetFolderId : undefined,
       });
       onSubscribed();
       onClose();
@@ -143,17 +166,62 @@ export function AddFeedModal({ folders, onClose, onSubscribed }) {
             {t('feeds.folderLabel')}
           </label>
           <select
-            value={folderId}
-            onChange={(e) => setFolderId(e.target.value)}
+            value={creatingFolder ? '__new__' : folderId}
+            onChange={(e) => {
+              if (e.target.value === '__new__') {
+                setCreatingFolder(true);
+              } else {
+                setCreatingFolder(false);
+                setFolderId(e.target.value);
+              }
+            }}
             className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
           >
             <option value="">{t('feeds.noFolder')}</option>
-            {folders.map((f) => (
+            {localFolders.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
               </option>
             ))}
+            <option value="__new__">+ {t('feeds.createFolder')}...</option>
           </select>
+
+          {creatingFolder && (
+            <div className="mt-2 flex items-center gap-1.5">
+              <input
+                type="text"
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleCreateInlineFolder();
+                  }
+                }}
+                placeholder={t('feeds.folderNamePlaceholder')}
+                autoFocus
+                className="flex-1 px-3 py-1.5 text-sm rounded-xl border border-orange-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleCreateInlineFolder}
+                className="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer"
+                title={t('feeds.createFolder')}
+              >
+                <Check className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatingFolder(false);
+                  setNewFolderName('');
+                }}
+                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         {error && (
