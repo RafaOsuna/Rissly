@@ -35,6 +35,7 @@
         <a href="#gallery" data-i18n="nav.gallery">Interfaz</a>
         <a href="#mobile" data-i18n="nav.mobile">Móvil y Atajos</a>
         <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
+        <a href="#changelog" data-i18n="nav.changelog">Changelog</a>
       </nav>
 
       <div class="nav-actions">
@@ -68,6 +69,7 @@
       <a href="#gallery" data-i18n="nav.gallery">Interfaz</a>
       <a href="#mobile" data-i18n="nav.mobile">Móvil y Atajos</a>
       <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
+      <a href="#changelog" data-i18n="nav.changelog">Changelog</a>
       <a href="https://github.com/rafaosuna/rissly" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -77,11 +79,6 @@
     <section class="hero">
       <div class="container">
         <div class="hero-content">
-          <div class="pill-badge">
-            <span class="pulse-dot"></span>
-            <span data-i18n="hero.badge">v1.2.5 · Código abierto AGPL-3.0 · Autoalojado</span>
-          </div>
-
           <h1 class="hero-title" data-i18n-html="hero.title">
             Tu lectura RSS, <span class="gradient-text">rápida, privada</span> y a tu manera.
           </h1>
@@ -525,6 +522,109 @@ npm start</code></pre>
         </div>
       </div>
     </section>
+
+    <!-- Changelog Section -->
+    <section class="section" id="changelog">
+      <div class="container changelog-container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="changelog.eyebrow">HISTORIAL DE VERSIONES</span>
+          <h2 class="section-title" data-i18n="changelog.title">Changelog</h2>
+          <p class="section-desc" data-i18n="changelog.desc">Novedades y mejoras recientes publicadas en cada versión de Rissly.</p>
+        </div>
+
+        <div class="changelog-list">
+          <article class="changelog-card changelog-latest">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.2.5</span>
+              <span class="changelog-badge" data-i18n="changelog.latest">Última versión</span>
+            </div>
+            <h3 data-i18n="changelog.v125.title">Feedback en el refresco de fuentes individuales</h3>
+            <ul>
+              <li data-i18n="changelog.v125.i1">Indicador giratorio y mensaje de confirmación («Sin nuevos artículos» o «N nuevos artículos») al refrescar una fuente desde Gestión de Suscripciones.</li>
+            </ul>
+          </article>
+
+          <article class="changelog-card">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.2.4</span>
+            </div>
+            <h3 data-i18n="changelog.v124.title">Creación rápida de carpetas al añadir un feed</h3>
+            <ul>
+              <li data-i18n="changelog.v124.i1">Opción para crear una carpeta nueva directamente desde el selector desplegable al añadir una suscripción, sin salir del formulario.</li>
+            </ul>
+          </article>
+
+          <article class="changelog-card">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.2.3</span>
+            </div>
+            <h3 data-i18n="changelog.v123.title">Gestión de fuentes dentro de cada carpeta</h3>
+            <ul>
+              <li data-i18n="changelog.v123.i1">Filas desplegables en la pestaña Carpetas para ver qué fuentes contiene cada carpeta, moverlas de carpeta o quitarlas al instante.</li>
+            </ul>
+          </article>
+
+          <article class="changelog-card">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.2.2</span>
+            </div>
+            <h3 data-i18n="changelog.v122.title">Sesiones inteligentes y refresco automático al entrar</h3>
+            <ul>
+              <li data-i18n="changelog.v122.i1">Actualización automática de todas las fuentes al iniciar sesión con usuario/contraseña o Google OAuth.</li>
+              <li data-i18n="changelog.v122.i2">Cierre automático tras 2 horas de inactividad, con casilla opcional para mantener la sesión 7 días.</li>
+            </ul>
+          </article>
+
+          <article class="changelog-card">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.2.1</span>
+            </div>
+            <h3 data-i18n="changelog.v121.title">Navegación inteligente al marcar todo como leído</h3>
+            <ul>
+              <li data-i18n="changelog.v121.i1">Al marcar como leída la última categoría con artículos pendientes, Rissly vuelve automáticamente a «Todos los artículos».</li>
+              <li data-i18n="changelog.v121.i2">Banner offline limpio que solo aparece sin conexión (sin ocupar barra superior cuando hay red).</li>
+            </ul>
+          </article>
+
+          <article class="changelog-card">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.2.0</span>
+            </div>
+            <h3 data-i18n="changelog.v120.title">PWA instalable y lectura offline</h3>
+            <ul>
+              <li data-i18n="changelog.v120.i1">Manifiesto web y Service Worker con caché de artículos recientes y favoritos para leer sin conexión.</li>
+              <li data-i18n="changelog.v120.i2">Botón de instalación bajo demanda desde la barra lateral.</li>
+            </ul>
+          </article>
+
+          <article class="changelog-card">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.1.0</span>
+            </div>
+            <h3 data-i18n="changelog.v110.title">Podcasts y Enclosures (Audio/Vídeo)</h3>
+            <ul>
+              <li data-i18n="changelog.v110.i1">Extracción de adjuntos multimedia RSS/Atom/iTunes, mini-reproductor persistente con velocidad 1x–2x y saltos de ±15s/30s.</li>
+              <li data-i18n="changelog.v110.i2">Reproductor de vídeo integrado y soporte de enclosures en <code>/api/greader.php</code>.</li>
+            </ul>
+          </article>
+
+          <article class="changelog-card">
+            <div class="changelog-meta">
+              <span class="changelog-version">v1.0.0</span>
+            </div>
+            <h3 data-i18n="changelog.v100.title">Multitenant completo y Salud de feeds</h3>
+            <ul>
+              <li data-i18n="changelog.v100.i1">Aislamiento total por usuario para suscripciones, carpetas, etiquetas, reglas de automatización, ajustes y estados.</li>
+              <li data-i18n="changelog.v100.i2">Monitorización de salud de feeds (Activos, Con errores, Inactivos &gt;90 días) con filtros y métricas detalladas.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="changelog-footer">
+          <a href="https://github.com/rafaosuna/rissly/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="changelog.allReleases">Ver todas las releases en GitHub</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Footer -->
@@ -552,6 +652,7 @@ npm start</code></pre>
           <a href="https://github.com/rafaosuna/rissly" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/rafaosuna/rissly/pkgs/container/rissly" target="_blank" rel="noopener noreferrer">Docker (GHCR)</a>
           <a href="#mobile" data-i18n="nav.mobile">Móvil y Atajos</a>
+          <a href="#changelog" data-i18n="nav.changelog">Changelog</a>
           <a href="#faq">FAQ</a>
         </div>
       </div>
