@@ -43,6 +43,8 @@ export default function SubscriptionManagerModal({
   const [feedErr, setFeedErr] = useState('');
   const [editingFeedId, setEditingFeedId] = useState(null);
   const [editingFeedTitle, setEditingFeedTitle] = useState('');
+  const [refreshingFeedId, setRefreshingFeedId] = useState(null);
+  const [refreshedFeedInfo, setRefreshedFeedInfo] = useState(null);
 
   // Folders state
   const [newFolderName, setNewFolderName] = useState('');
@@ -495,14 +497,54 @@ export default function SubscriptionManagerModal({
                           </button>
                           <button
                             type="button"
+                            disabled={refreshingFeedId === feed.id}
                             onClick={async () => {
-                              await api.refreshFeed(feed.id);
-                              onChanged();
+                              setRefreshingFeedId(feed.id);
+                              setRefreshedFeedInfo(null);
+                              try {
+                                const res = await api.refreshFeed(feed.id);
+                                onChanged();
+                                setRefreshedFeedInfo({
+                                  id: feed.id,
+                                  added: res?.added || 0,
+                                  error: res?.error || null,
+                                });
+                              } catch (err) {
+                                setRefreshedFeedInfo({
+                                  id: feed.id,
+                                  added: 0,
+                                  error: err.message,
+                                });
+                              } finally {
+                                setRefreshingFeedId(null);
+                                setTimeout(() => {
+                                  setRefreshedFeedInfo((cur) =>
+                                    cur?.id === feed.id ? null : cur
+                                  );
+                                }, 2500);
+                              }
                             }}
                             title={t('feeds.refreshFeed')}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-orange-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            className="inline-flex items-center gap-1 p-1.5 rounded-lg text-slate-400 hover:text-orange-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
                           >
-                            <RefreshCw className="w-3.5 h-3.5" />
+                            {refreshingFeedId === feed.id ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-orange-500" />
+                            ) : refreshedFeedInfo?.id === feed.id ? (
+                              refreshedFeedInfo.error ? (
+                                <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
+                              ) : (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                  {refreshedFeedInfo.added > 0 && (
+                                    <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                      +{refreshedFeedInfo.added}
+                                    </span>
+                                  )}
+                                </>
+                              )
+                            ) : (
+                              <RefreshCw className="w-3.5 h-3.5" />
+                            )}
                           </button>
                           <button
                             type="button"
