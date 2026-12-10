@@ -283,6 +283,9 @@ export default {
     lastArticle: '最近更新',
     noArticlesYet: '暂无文章',
     articlesCount: '{n} 篇文章',
+    addFeedToFolder: '添加现有订阅源到此文件夹...',
+    removeFromFolder: '从文件夹移除',
+    emptyFolder: '此文件夹暂无订阅源',
   },
   auth: {
     signIn: '登录',

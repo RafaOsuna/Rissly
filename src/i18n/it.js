@@ -283,6 +283,9 @@ export default {
     lastArticle: 'Ultimo articolo',
     noArticlesYet: 'Nessun articolo',
     articlesCount: '{n} articoli',
+    addFeedToFolder: 'Aggiungi feed esistente a questa cartella...',
+    removeFromFolder: 'Rimuovi dalla cartella',
+    emptyFolder: 'Nessun feed in questa cartella',
   },
   auth: {
     signIn: 'Accedi',

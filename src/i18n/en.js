@@ -283,6 +283,9 @@ export default {
     lastArticle: 'Last post',
     noArticlesYet: 'No articles yet',
     articlesCount: '{n} articles',
+    addFeedToFolder: 'Add existing feed to this folder...',
+    removeFromFolder: 'Remove from folder',
+    emptyFolder: 'No feeds in this folder yet',
   },
   auth: {
     signIn: 'Sign In',

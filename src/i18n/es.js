@@ -283,6 +283,9 @@ export default {
     lastArticle: 'Último artículo',
     noArticlesYet: 'Sin artículos aún',
     articlesCount: '{n} artículos',
+    addFeedToFolder: 'Añadir fuente existente a esta carpeta...',
+    removeFromFolder: 'Quitar de la carpeta',
+    emptyFolder: 'Aún no hay fuentes en esta carpeta',
   },
   auth: {
     signIn: 'Iniciar sesión',

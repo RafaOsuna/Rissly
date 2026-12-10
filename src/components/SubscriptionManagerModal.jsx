@@ -17,6 +17,8 @@ import {
   Clock,
   CheckCircle2,
   SlidersHorizontal,
+  ChevronRight,
+  ChevronDown,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 import { api } from '../api/client.js';
@@ -44,6 +46,7 @@ export default function SubscriptionManagerModal({
   const [newFolderName, setNewFolderName] = useState('');
   const [editingFolderId, setEditingFolderId] = useState(null);
   const [editingFolderName, setEditingFolderName] = useState('');
+  const [expandedFolders, setExpandedFolders] = useState({});
 
   // OPML state
   const [xml, setXml] = useState('');
@@ -478,79 +481,262 @@ export default function SubscriptionManagerModal({
                   </p>
                 ) : (
                   folders.map((folder) => {
-                    const count = feeds.filter(
+                    const folderFeeds = feeds.filter(
                       (f) => f.folder_id === folder.id
-                    ).length;
+                    );
+                    const availableFeeds = feeds.filter(
+                      (f) => f.folder_id !== folder.id
+                    );
+                    const isExpanded = Boolean(expandedFolders[folder.id]);
+                    const toggleExpand = () =>
+                      setExpandedFolders((prev) => ({
+                        ...prev,
+                        [folder.id]: !prev[folder.id],
+                      }));
+
                     return (
-                      <div
-                        key={folder.id}
-                        className="flex items-center justify-between gap-2 px-3.5 py-2.5"
-                      >
-                        {editingFolderId === folder.id ? (
-                          <div className="flex items-center gap-1.5 flex-1">
-                            <input
-                              type="text"
-                              value={editingFolderName}
-                              onChange={(e) =>
-                                setEditingFolderName(e.target.value)
-                              }
-                              autoFocus
-                              className="flex-1 px-2.5 py-1 text-sm rounded-lg border border-orange-500 bg-white dark:bg-slate-800"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleSaveFolder(folder.id)}
-                              className="p-1.5 rounded-lg bg-emerald-500 text-white cursor-pointer"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingFolderId(null)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <Folder className="w-4 h-4 text-amber-500 shrink-0" />
-                              <span className="text-sm font-medium truncate">
-                                {folder.name}
-                              </span>
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
-                                {count} {t('subs.feedsCount')}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1 shrink-0">
+                      <div key={folder.id}>
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                          {editingFolderId === folder.id ? (
+                            <div className="flex items-center gap-1.5 flex-1">
+                              <input
+                                type="text"
+                                value={editingFolderName}
+                                onChange={(e) =>
+                                  setEditingFolderName(e.target.value)
+                                }
+                                autoFocus
+                                className="flex-1 px-2.5 py-1 text-sm rounded-lg border border-orange-500 bg-white dark:bg-slate-800"
+                              />
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setEditingFolderId(folder.id);
-                                  setEditingFolderName(folder.name);
+                                onClick={() => handleSaveFolder(folder.id)}
+                                className="p-1.5 rounded-lg bg-emerald-500 text-white cursor-pointer"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingFolderId(null)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={toggleExpand}
+                                className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group"
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                                ) : (
+                                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                                )}
+                                <Folder className="w-4 h-4 text-amber-500 shrink-0" />
+                                <span className="text-sm font-medium truncate group-hover:text-orange-500 transition-colors">
+                                  {folder.name}
+                                </span>
+                                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 tabular-nums shrink-0">
+                                  {folderFeeds.length} {t('subs.feedsCount')}
+                                </span>
+                              </button>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingFolderId(folder.id);
+                                    setEditingFolderName(folder.name);
+                                  }}
+                                  title={t('settings.rename')}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteFolder(folder.id)}
+                                  title={t('rules.delete')}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        {isExpanded && (
+                          <div className="px-3.5 pb-3 pt-1 pl-9 bg-slate-50/70 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+                            {folderFeeds.length === 0 ? (
+                              <p className="text-xs text-slate-400 py-1">
+                                {t('subs.emptyFolder')}
+                              </p>
+                            ) : (
+                              <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70">
+                                {folderFeeds.map((feed) => (
+                                  <div
+                                    key={feed.id}
+                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                                      {feed.favicon_url ? (
+                                        <img
+                                          src={feed.favicon_url}
+                                          alt=""
+                                          className="w-3.5 h-3.5 rounded-xs shrink-0 object-contain bg-white"
+                                          onError={(e) => {
+                                            e.currentTarget.style.display = 'none';
+                                          }}
+                                        />
+                                      ) : (
+                                        <Rss className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                                      )}
+                                      <span className="text-xs font-medium truncate">
+                                        {feed.title}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <select
+                                        value={feed.folder_id || ''}
+                                        onChange={(e) =>
+                                          handleMoveFeed(feed.id, e.target.value)
+                                        }
+                                        title={t('feeds.moveToFolder')}
+                                        className="text-[11px] px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 max-w-[140px]"
+                                      >
+                                        <option value="">{t('feeds.noFolder')}</option>
+                                        {folders.map((f) => (
+                                          <option key={f.id} value={f.id}>
+                                            {f.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMoveFeed(feed.id, '')}
+                                        title={t('subs.removeFromFolder')}
+                                        className="p-1 rounded-md text-slate-400 hover:text-amber-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteFeed(feed.id)}
+                                        title={t('feeds.unsubscribe')}
+                                        className="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {availableFeeds.length > 0 && (
+                              <select
+                                value=""
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    handleMoveFeed(Number(e.target.value), folder.id);
+                                  }
                                 }}
-                                title={t('settings.rename')}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 cursor-pointer"
                               >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteFolder(folder.id)}
-                                title={t('rules.delete')}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </>
+                                <option value="">+ {t('subs.addFeedToFolder')}</option>
+                                {availableFeeds.map((f) => {
+                                  const curFolder = folders.find(
+                                    (fol) => fol.id === f.folder_id
+                                  );
+                                  return (
+                                    <option key={f.id} value={f.id}>
+                                      {f.title}
+                                      {curFolder ? ` (${curFolder.name})` : ''}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            )}
+                          </div>
                         )}
                       </div>
                     );
                   })
                 )}
               </div>
+
+              {(() => {
+                const uncategorizedFeeds = feeds.filter((f) => !f.folder_id);
+                if (uncategorizedFeeds.length === 0) return null;
+                const isExpanded = Boolean(expandedFolders.__uncategorized);
+                return (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedFolders((prev) => ({
+                          ...prev,
+                          __uncategorized: !prev.__uncategorized,
+                        }))
+                      }
+                      className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        )}
+                        <Rss className="w-4 h-4 text-slate-400 shrink-0" />
+                        <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                          {t('feeds.noFolder')}
+                        </span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 tabular-nums">
+                          {uncategorizedFeeds.length} {t('subs.feedsCount')}
+                        </span>
+                      </div>
+                    </button>
+                    {isExpanded && (
+                      <div className="px-3.5 pb-3 pt-1 pl-9 bg-slate-50/70 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800/80">
+                        <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70">
+                          {uncategorizedFeeds.map((feed) => (
+                            <div
+                              key={feed.id}
+                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2"
+                            >
+                              <div className="flex items-center gap-2 min-w-0 flex-1">
+                                <Rss className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                                <span className="text-xs font-medium truncate">
+                                  {feed.title}
+                                </span>
+                              </div>
+                              <select
+                                value=""
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    handleMoveFeed(feed.id, e.target.value);
+                                  }
+                                }}
+                                className="text-[11px] px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 max-w-[160px]"
+                              >
+                                <option value="">{t('feeds.moveToFolder')}...</option>
+                                {folders.map((f) => (
+                                  <option key={f.id} value={f.id}>
+                                    {f.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </>
           )}
 
