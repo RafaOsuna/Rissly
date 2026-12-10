@@ -624,6 +624,13 @@ export default function App() {
           id: nextFolder.id,
           label: nextFolder.name,
         });
+      } else {
+        setSelectedArticle(null);
+        setSelection({
+          type: 'view',
+          id: 'all',
+          label: t('nav.allArticles'),
+        });
       }
     }
 
