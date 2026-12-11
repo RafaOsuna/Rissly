@@ -25,6 +25,10 @@
 | :---: | :---: |
 | ![Settings](docs/screenshots/settings.png) | ![Sign In and Register](docs/screenshots/login.png) |
 
+| Discover Sources &amp; Topics | Light Mode |
+| :---: | :---: |
+| ![Discover Sources](docs/screenshots/discover.png) | ![Rissly Reader Light Mode](docs/screenshots/reader-light.png) |
+
 ### Themes Showcase
 | Floating Bento &amp; Glass | Editorial Minimal |
 | :---: | :---: |
@@ -39,6 +43,7 @@
 ## Features
 
 - **RSS & Atom Support + Auto-Discovery**: Paste any website URL and Rissly automatically detects its RSS/Atom feed.
+- **Discover Sources & Topics**: Built-in discovery directory (Compass button in the sidebar) with 12 topics across 5 languages (**ES, EN, DE, IT, 中文**), live active-feed search via Feedly's public index (filtering out stale/inactive feeds), live iTunes podcast search, URL auto-discovery, suggestion shuffling, and one-click folder subscription.
 - **Access Control & Full Multi-User Isolation**:
   - Local registration & sign-in (`scrypt` password hashing + HTTP-only sessions) and **Google OAuth 2.0** (*Continue with Google*).
   - **Full Per-User Multi-Tenancy**: Subscriptions (including custom feed titles), folders, tags, automation rules, OPML import/export, UI/reading preferences, and article states (read, starred, read-later) are completely isolated per user while sharing canonical feed fetching under the hood.
