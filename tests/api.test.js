@@ -799,4 +799,26 @@ describe('Rissly Backend & API', () => {
       new Date(remRow.expires_at).getTime() - Date.now() > 6 * 24 * 60 * 60 * 1000
     );
   });
+
+  it('GET /api/discover filters topics, language, search query, and marks subscribed feeds', async () => {
+    const res = await fetch(`${baseUrl}/api/discover?topic=technology&lang=es`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.ok(Array.isArray(body.topics) && body.topics.length >= 10);
+    assert.ok(Array.isArray(body.results) && body.results.length >= 1);
+    assert.ok(body.results.every((r) => r.topic === 'technology' && r.language === 'es'));
+
+    // Search by query
+    const qRes = await fetch(`${baseUrl}/api/discover?q=hacker`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(qRes.status, 200);
+    const qBody = await qRes.json();
+    assert.ok(qBody.results.some((r) => r.id === 'hackernews'));
+    const hn = qBody.results.find((r) => r.id === 'hackernews');
+    // Starter data seeds Hacker News for new users
+    assert.equal(typeof hn.subscribed, 'boolean');
+  });
 });

@@ -11,6 +11,7 @@ import {
   applyRulesToArticle,
   computeFeedHealth,
 } from './feedService.js';
+import { queryDiscoverCatalog } from './discoverCatalog.js';
 
 export function createApiRouter(db) {
   const router = express.Router();
@@ -1044,6 +1045,88 @@ export function createApiRouter(db) {
     }
     const settings = getUserSettings(db, userId);
     res.json({ settings });
+  });
+
+  // Discover feeds & topics directory (with live URL auto-discovery & podcast search)
+  router.get('/discover', async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const topic = String(req.query.topic || 'all').trim();
+    const lang = String(req.query.lang || 'all').trim();
+
+    const { topics, results } = queryDiscoverCatalog({ q, topic, lang });
+    const seenUrls = new Set(results.map((r) => r.feedUrl));
+
+    // If user pasted a website URL or domain, try auto-discovering its feed
+    const looksLikeUrl =
+      /^https?:\/\//i.test(q) ||
+      (!q.includes(' ') && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(q));
+
+    if (looksLikeUrl) {
+      const candidate = /^https?:\/\//i.test(q) ? q : `https://${q}`;
+      try {
+        const discovered = await discoverAndParseFeed(candidate);
+        if (discovered?.feedUrl && !seenUrls.has(discovered.feedUrl)) {
+          seenUrls.add(discovered.feedUrl);
+          results.unshift({
+            id: `discovered-${discovered.feedUrl}`,
+            title: discovered.title || candidate,
+            description: discovered.description || discovered.siteUrl || discovered.feedUrl,
+            feedUrl: discovered.feedUrl,
+            siteUrl: discovered.siteUrl || candidate,
+            faviconUrl: discovered.faviconUrl || null,
+            topic: topic !== 'all' ? topic : 'technology',
+            language: lang !== 'all' ? lang : 'en',
+            source: 'discovered',
+          });
+        }
+      } catch {
+        // Ignore discovery errors when typing partial domains
+      }
+    } else if (q.length >= 2 && (topic === 'podcasts' || topic === 'all')) {
+      // Optional live podcast search via public iTunes Search API
+      try {
+        const itunesUrl = `https://itunes.apple.com/search?media=podcast&limit=6&term=${encodeURIComponent(q)}`;
+        const resp = await fetch(itunesUrl, { signal: AbortSignal.timeout(2500) });
+        if (resp.ok) {
+          const data = await resp.json();
+          for (const item of data.results || []) {
+            if (!item.feedUrl || seenUrls.has(item.feedUrl)) continue;
+            seenUrls.add(item.feedUrl);
+            results.push({
+              id: `itunes-${item.collectionId || item.feedUrl}`,
+              title: item.collectionName || item.trackName || 'Podcast',
+              description: item.artistName ? `${item.artistName} · ${item.primaryGenreName || 'Podcast'}` : (item.primaryGenreName || 'Podcast'),
+              feedUrl: item.feedUrl,
+              siteUrl: item.collectionViewUrl || item.feedUrl,
+              faviconUrl: item.artworkUrl100 || item.artworkUrl60 || null,
+              topic: 'podcasts',
+              language: lang !== 'all' ? lang : 'en',
+              source: 'itunes',
+            });
+          }
+        }
+      } catch {
+        // Gracefully ignore if offline or iTunes API times out
+      }
+    }
+
+    const userFeeds = db
+      .prepare(
+        `SELECT f.url
+         FROM user_subscriptions us
+         JOIN feeds f ON f.id = us.feed_id
+         WHERE us.user_id = ?`
+      )
+      .all(req.user.id);
+    const subscribedSet = new Set(userFeeds.map((f) => f.url));
+
+    res.json({
+      topics,
+      results: results.map((item) => ({
+        ...item,
+        subscribed: subscribedSet.has(item.feedUrl),
+      })),
+    });
   });
 
   return router;

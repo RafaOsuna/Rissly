@@ -92,4 +92,14 @@ export const api = {
 
   updateSettings: (payload) =>
     request('/settings', { method: 'PATCH', body: JSON.stringify(payload) }),
+
+  discover: (params = {}) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') {
+        qs.set(k, String(v));
+      }
+    }
+    return request(`/discover?${qs.toString()}`);
+  },
 };

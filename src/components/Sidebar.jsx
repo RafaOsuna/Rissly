@@ -18,6 +18,7 @@ import {
   RefreshCw,
   AlertCircle,
   SlidersHorizontal,
+  Compass,
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
@@ -44,6 +45,7 @@ export default function Sidebar({
   selection,
   onSelect,
   onOpenAddFeed,
+  onOpenDiscover,
   onOpenManageSubscriptions,
   onRefreshFeed,
   onRefreshFolder,
@@ -232,6 +234,17 @@ export default function Sidebar({
           >
             <Plus className="w-4 h-4" />
           </button>
+          {onOpenDiscover && (
+            <button
+              type="button"
+              onClick={onOpenDiscover}
+              title={t('nav.discover')}
+              aria-label={t('nav.discover')}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-orange-500 transition cursor-pointer shrink-0"
+            >
+              <Compass className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Scrollable Navigation (customizable order & visibility) */}

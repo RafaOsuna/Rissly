@@ -5,6 +5,7 @@ import ArticleList from './components/ArticleList.jsx';
 import ArticleReader, { DEFAULT_SHARE_OPTIONS } from './components/ArticleReader.jsx';
 import AuthPage from './components/AuthPage.jsx';
 import SubscriptionManagerModal from './components/SubscriptionManagerModal.jsx';
+import DiscoverModal from './components/DiscoverModal.jsx';
 import PodcastPlayer from './components/PodcastPlayer.jsx';
 import { AddFeedModal, SettingsModal } from './components/Modals.jsx';
 import { api } from './api/client.js';
@@ -874,6 +875,7 @@ export default function App() {
           if (window.innerWidth < 1024) setSidebarOpen(false);
         }}
         onOpenAddFeed={() => setActiveModal('addFeed')}
+        onOpenDiscover={() => setActiveModal('discover')}
         onOpenManageSubscriptions={() => setActiveModal('manageSubscriptions')}
         onRefreshFeed={handleRefreshFeed}
         onRefreshFolder={handleRefreshFolder}
@@ -1142,6 +1144,16 @@ export default function App() {
           }}
         />
       )}
+
+      <DiscoverModal
+        open={activeModal === 'discover'}
+        onClose={() => setActiveModal(null)}
+        folders={overview.folders || []}
+        onSubscribed={() => {
+          loadOverview();
+          loadArticles();
+        }}
+      />
 
       <PodcastPlayer
         episode={playingEpisode}
