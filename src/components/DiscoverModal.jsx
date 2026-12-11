@@ -282,7 +282,7 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
                           {getTopicLabel(tp.id)}
                         </div>
                         <div className="text-[11px] text-white/75 mt-0.5 tabular-nums">
-                          {tp.count} {t('discover.feedsCount')}
+                          {tp.exact ? tp.count : `${tp.count}+`} {t('discover.feedsCount')}
                         </div>
                       </div>
                     </button>

@@ -1145,12 +1145,20 @@ export function createApiRouter(db) {
       .all(req.user.id);
     const subscribedSet = new Set(userFeeds.map((f) => f.url));
 
+    const finalResults = combined.slice(0, 24).map((item) => ({
+      ...item,
+      subscribed: subscribedSet.has(item.feedUrl),
+    }));
+
+    const updatedTopics = topics.map((tp) =>
+      topic !== 'all' && !q && tp.id === topic
+        ? { ...tp, count: finalResults.length, exact: true }
+        : tp
+    );
+
     res.json({
-      topics,
-      results: combined.slice(0, 24).map((item) => ({
-        ...item,
-        subscribed: subscribedSet.has(item.feedUrl),
-      })),
+      topics: updatedTopics,
+      results: finalResults,
     });
   });
 

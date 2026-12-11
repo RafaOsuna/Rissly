@@ -809,6 +809,9 @@ describe('Rissly Backend & API', () => {
     assert.ok(Array.isArray(body.topics) && body.topics.length >= 10);
     assert.ok(Array.isArray(body.results) && body.results.length >= 1);
     assert.ok(body.results.every((r) => r.topic === 'technology' && r.language === 'es'));
+    const techTopic = body.topics.find((t) => t.id === 'technology');
+    assert.equal(techTopic.exact, true);
+    assert.equal(techTopic.count, body.results.length);
 
     // Search by query
     const qRes = await fetch(`${baseUrl}/api/discover?q=hacker`, {
