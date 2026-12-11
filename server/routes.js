@@ -15,6 +15,8 @@ import {
   queryDiscoverCatalog,
   fetchLiveDiscoverFeeds,
   shuffleArray,
+  filterReachableFeeds,
+  markFeedUnreachable,
 } from './discoverCatalog.js';
 
 export function createApiRouter(db) {
@@ -1145,7 +1147,8 @@ export function createApiRouter(db) {
       .all(req.user.id);
     const subscribedSet = new Set(userFeeds.map((f) => f.url));
 
-    const finalResults = combined.slice(0, 24).map((item) => ({
+    const verifiedCombined = await filterReachableFeeds(combined.slice(0, 32));
+    const finalResults = verifiedCombined.slice(0, 24).map((item) => ({
       ...item,
       subscribed: subscribedSet.has(item.feedUrl),
     }));
@@ -1197,6 +1200,7 @@ export function createApiRouter(db) {
         items,
       });
     } catch (err) {
+      markFeedUnreachable(rawUrl);
       res.status(422).json({ error: err.message || 'Could not load feed preview' });
     }
   });

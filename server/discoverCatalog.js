@@ -70,20 +70,11 @@ export const DISCOVER_FEEDS = [
     language: 'es',
   },
   {
-    id: 'midudev',
-    title: 'midudev',
-    description: 'Desarrollo web, JavaScript, React y programación moderna.',
-    feedUrl: 'https://midu.dev/rss.xml',
-    siteUrl: 'https://midu.dev',
-    topic: 'dev',
-    language: 'es',
-  },
-  {
-    id: 'desarrolloweb',
-    title: 'DesarrolloWeb.com',
-    description: 'Tutoriales y artículos de programación, frontend y backend.',
-    feedUrl: 'https://desarrolloweb.com/rss/',
-    siteUrl: 'https://desarrolloweb.com',
+    id: 'genbeta-dev',
+    title: 'Genbeta Dev',
+    description: 'Desarrollo de software, programación, frameworks y arquitectura.',
+    feedUrl: 'https://www.genbeta.com/categoria/desarrollo/rss2.xml',
+    siteUrl: 'https://www.genbeta.com/categoria/desarrollo',
     topic: 'dev',
     language: 'es',
   },
@@ -97,11 +88,20 @@ export const DISCOVER_FEEDS = [
     language: 'es',
   },
   {
-    id: 'agencia-sinc',
-    title: 'Agencia SINC',
-    description: 'Noticias de ciencia, tecnología e innovación en español.',
-    feedUrl: 'https://www.agenciasinc.es/var/ezflow_site/storage/xml/rss/noticias.xml',
-    siteUrl: 'https://www.agenciasinc.es',
+    id: 'naukas',
+    title: 'Naukas',
+    description: 'Ciencia, escepticismo y humor por divulgadores científicos en español.',
+    feedUrl: 'https://naukas.com/feed/',
+    siteUrl: 'https://naukas.com',
+    topic: 'science',
+    language: 'es',
+  },
+  {
+    id: 'materia-elpais',
+    title: 'Materia — EL PAÍS Ciencia',
+    description: 'Noticias de ciencia, salud, espacio y medio ambiente.',
+    feedUrl: 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/ciencia/portada',
+    siteUrl: 'https://elpais.com/ciencia/',
     topic: 'science',
     language: 'es',
   },
@@ -138,15 +138,6 @@ export const DISCOVER_FEEDS = [
     description: 'Podcast diario de tecnología y actualidad digital por Álex Barredo.',
     feedUrl: 'https://mixx.io/feed/',
     siteUrl: 'https://mixx.io',
-    topic: 'podcasts',
-    language: 'es',
-  },
-  {
-    id: 'kernel',
-    title: 'Kernel',
-    description: 'Podcast sobre tecnología, software libre y cultura digital.',
-    feedUrl: 'https://www.kernel.es/feed/podcast/',
-    siteUrl: 'https://www.kernel.es',
     topic: 'podcasts',
     language: 'es',
   },
@@ -461,22 +452,22 @@ export const DISCOVER_FEEDS = [
     language: 'de',
   },
   {
-    id: 'gamestar',
-    title: 'GameStar',
-    description: 'PC-Spiele, Tests, Previews, Videos und Hardware-Guides.',
-    feedUrl: 'https://www.gamestar.de/rss/gamestar.rss',
-    siteUrl: 'https://www.gamestar.de',
+    id: 'pcgames-de',
+    title: 'PC Games',
+    description: 'PC-Spiele, Tests, Previews, Videos und Hardware-News.',
+    feedUrl: 'https://www.pcgames.de/feed.cfm?menu_alias=home',
+    siteUrl: 'https://www.pcgames.de',
     topic: 'gaming',
     language: 'de',
   },
 
   // ======================== ITALIANO (IT) ========================
   {
-    id: 'ilpost',
-    title: 'Il Post',
-    description: 'Notizie, approfondimenti, cultura e storie dal mondo.',
-    feedUrl: 'https://www.ilpost.it/feed/',
-    siteUrl: 'https://www.ilpost.it',
+    id: 'repubblica-it',
+    title: 'la Repubblica',
+    description: 'Notizie, politica, cronaca, esteri e cultura dall’Italia.',
+    feedUrl: 'https://www.repubblica.it/rss/homepage/rss2.0.xml',
+    siteUrl: 'https://www.repubblica.it',
     topic: 'news',
     language: 'it',
   },
@@ -508,21 +499,21 @@ export const DISCOVER_FEEDS = [
     language: 'it',
   },
   {
-    id: 'multiplayer-it',
-    title: 'Multiplayer.it',
-    description: 'Videogiochi, recensioni, cinema e cultura pop in italiano.',
-    feedUrl: 'https://multiplayer.it/feed/rss/notizie/',
-    siteUrl: 'https://multiplayer.it',
-    topic: 'gaming',
+    id: 'wired-it',
+    title: 'WIRED Italia',
+    description: 'Tecnologia, scienza, cultura digitale e innovazione.',
+    feedUrl: 'https://www.wired.it/feed/rss',
+    siteUrl: 'https://www.wired.it',
+    topic: 'science',
     language: 'it',
   },
   {
-    id: 'lescienze',
-    title: 'Le Scienze',
-    description: 'Scienza, ricerca, medicina, spazio e tecnologia.',
-    feedUrl: 'https://www.lescienze.it/rss/all/rss2.0.xml',
-    siteUrl: 'https://www.lescienze.it',
-    topic: 'science',
+    id: 'tomshw-it',
+    title: 'Tom’s Hardware Italia',
+    description: 'Hardware, gaming, guide all’acquisto e tecnologia.',
+    feedUrl: 'https://www.tomshw.it/feed/',
+    siteUrl: 'https://www.tomshw.it',
+    topic: 'gaming',
     language: 'it',
   },
 
@@ -600,8 +591,51 @@ const TOPIC_KEYWORDS = {
 };
 
 const LIVE_CACHE = new Map();
+const REACHABILITY_CACHE = new Map();
 const CACHE_TTL_MS = 30 * 60 * 1000;
+const REACHABILITY_TTL_MS = 60 * 60 * 1000;
 const STALE_FEED_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
+
+export function markFeedUnreachable(url) {
+  if (!url) return;
+  REACHABILITY_CACHE.set(url, { ok: false, ts: Date.now() });
+}
+
+async function checkFeedReachable(url) {
+  const cached = REACHABILITY_CACHE.get(url);
+  if (cached && Date.now() - cached.ts < REACHABILITY_TTL_MS) {
+    return cached.ok;
+  }
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { 'User-Agent': 'Rissly/1.3 (+https://github.com/RafaOsuna/Rissly)' },
+      signal: AbortSignal.timeout(2200),
+    });
+    try {
+      res.body?.cancel();
+    } catch {
+      // ignore
+    }
+    const ok = res.ok;
+    REACHABILITY_CACHE.set(url, { ok, ts: Date.now() });
+    return ok;
+  } catch {
+    REACHABILITY_CACHE.set(url, { ok: false, ts: Date.now() });
+    return false;
+  }
+}
+
+export async function filterReachableFeeds(items) {
+  const checked = await Promise.all(
+    items.map(async (item) => {
+      if (item.source === 'discovered') return item;
+      const ok = await checkFeedReachable(item.feedUrl);
+      return ok ? item : null;
+    })
+  );
+  return checked.filter(Boolean);
+}
 
 export function faviconFromSite(siteUrl) {
   try {
