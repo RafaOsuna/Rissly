@@ -332,6 +332,11 @@ export default {
     error: 'Fehler bei der Quellensuche',
     shuffle: 'Vorschläge neu mischen',
     perWeek: 'Wo.',
+    preview: 'Letzte Artikel ansehen',
+    backToResults: 'Zurück zu Quellen',
+    previewLatest: 'Neueste Artikel',
+    previewEmpty: 'Keine aktuellen Artikel in diesem Feed gefunden.',
+    previewError: 'Feed-Vorschau konnte nicht geladen werden.',
     topic: {
       technology: 'Technologie',
       dev: 'Entwicklung',

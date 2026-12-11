@@ -332,6 +332,11 @@ export default {
     error: '搜索订阅源失败',
     shuffle: '换一批推荐',
     perWeek: '周',
+    preview: '预览最新文章',
+    backToResults: '返回订阅源',
+    previewLatest: '最新文章',
+    previewEmpty: '该订阅源暂无近期文章。',
+    previewError: '无法加载订阅源预览。',
     topic: {
       technology: '科技',
       dev: '软件开发',

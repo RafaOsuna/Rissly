@@ -824,4 +824,47 @@ describe('Rissly Backend & API', () => {
     // Starter data seeds Hacker News for new users
     assert.equal(typeof hn.subscribed, 'boolean');
   });
+
+  it('GET /api/discover/preview returns latest articles for a feed without subscribing', async () => {
+    const badRes = await fetch(`${baseUrl}/api/discover/preview`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(badRes.status, 400);
+
+    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <title>Preview Blog</title>
+          <link>http://127.0.0.1</link>
+          <description>A test blog</description>
+          <item>
+            <title>First Preview Post</title>
+            <link>http://127.0.0.1/post-1</link>
+            <description><![CDATA[<p>Hello <b>world</b></p>]]></description>
+          </item>
+        </channel>
+      </rss>`;
+    const http = await import('node:http');
+    const rssServer = http.createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/rss+xml' });
+      res.end(rssXml);
+    });
+    await new Promise((resolve) => rssServer.listen(0, '127.0.0.1', resolve));
+    const rssPort = rssServer.address().port;
+
+    try {
+      const prevRes = await fetch(
+        `${baseUrl}/api/discover/preview?url=${encodeURIComponent(`http://127.0.0.1:${rssPort}/feed.xml`)}`,
+        { headers: { Cookie: adminCookie } }
+      );
+      assert.equal(prevRes.status, 200);
+      const prevBody = await prevRes.json();
+      assert.equal(prevBody.title, 'Preview Blog');
+      assert.equal(prevBody.items.length, 1);
+      assert.equal(prevBody.items[0].title, 'First Preview Post');
+      assert.equal(prevBody.items[0].summary, 'Hello world');
+    } finally {
+      rssServer.close();
+    }
+  });
 });

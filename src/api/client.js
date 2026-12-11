@@ -102,4 +102,6 @@ export const api = {
     }
     return request(`/discover?${qs.toString()}`);
   },
+  discoverPreview: (url) =>
+    request(`/discover/preview?url=${encodeURIComponent(url)}`),
 };

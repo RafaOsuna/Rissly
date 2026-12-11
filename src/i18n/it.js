@@ -332,6 +332,11 @@ export default {
     error: 'Errore nella ricerca delle fonti',
     shuffle: 'Cambia suggerimenti',
     perWeek: 'sett.',
+    preview: 'Anteprima ultimi articoli',
+    backToResults: 'Torna alle fonti',
+    previewLatest: 'Ultimi articoli',
+    previewEmpty: 'Nessun articolo recente trovato in questo feed.',
+    previewError: 'Impossibile caricare l’anteprima del feed.',
     topic: {
       technology: 'Tecnologia',
       dev: 'Sviluppo',

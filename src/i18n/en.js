@@ -332,6 +332,11 @@ export default {
     error: 'Failed to search sources',
     shuffle: 'Refresh suggestions',
     perWeek: 'wk',
+    preview: 'Preview latest articles',
+    backToResults: 'Back to sources',
+    previewLatest: 'Latest articles',
+    previewEmpty: 'No recent articles found in this feed.',
+    previewError: 'Could not load feed preview.',
     topic: {
       technology: 'Technology',
       dev: 'Software Dev',

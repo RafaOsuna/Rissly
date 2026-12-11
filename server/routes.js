@@ -1162,5 +1162,44 @@ export function createApiRouter(db) {
     });
   });
 
+  // Preview latest articles of a feed without subscribing
+  router.get('/discover/preview', async (req, res) => {
+    const rawUrl = String(req.query.url || '').trim();
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      return res.status(400).json({ error: 'Valid feed URL is required' });
+    }
+    try {
+      const { feedUrl, parsed } = await discoverAndParseFeed(rawUrl);
+      const items = (parsed?.items || []).slice(0, 6).map((item) => {
+        const rawText =
+          item.contentSnippet ||
+          item.summary ||
+          item.content ||
+          item.description ||
+          '';
+        const cleanSummary = String(rawText)
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 220);
+        return {
+          title: item.title || '(Sin título)',
+          link: item.link || '',
+          publishedAt: item.isoDate || item.pubDate || null,
+          summary: cleanSummary,
+        };
+      });
+      res.json({
+        feedUrl,
+        title: parsed?.title || rawUrl,
+        description: parsed?.description || '',
+        siteUrl: parsed?.link || '',
+        items,
+      });
+    } catch (err) {
+      res.status(422).json({ error: err.message || 'Could not load feed preview' });
+    }
+  });
+
   return router;
 }

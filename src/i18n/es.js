@@ -332,6 +332,11 @@ export default {
     error: 'Error al buscar fuentes',
     shuffle: 'Cambiar sugerencias',
     perWeek: 'sem',
+    preview: 'Vista previa de artículos',
+    backToResults: 'Volver a fuentes',
+    previewLatest: 'Últimos artículos publicados',
+    previewEmpty: 'Esta fuente no tiene artículos recientes disponibles.',
+    previewError: 'No se pudo cargar la vista previa de esta fuente.',
     topic: {
       technology: 'Tecnología',
       dev: 'Desarrollo',

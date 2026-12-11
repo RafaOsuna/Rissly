@@ -22,6 +22,9 @@ import {
   Globe,
   Sparkles,
   RefreshCw,
+  Eye,
+  ArrowLeft,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { useI18n } from '../i18n/index.jsx';
@@ -62,14 +65,36 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
   const [loading, setLoading] = useState(false);
   const [subscribingUrl, setSubscribingUrl] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [previewSource, setPreviewSource] = useState(null);
+  const [previewData, setPreviewData] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState('');
   const inputRef = useRef(null);
 
   useEffect(() => {
     if (open) {
       setErrorMsg('');
+      setPreviewSource(null);
+      setPreviewData(null);
+      setPreviewError('');
       setTimeout(() => inputRef.current?.focus(), 60);
     }
   }, [open]);
+
+  const openPreview = async (item) => {
+    setPreviewSource(item);
+    setPreviewData(null);
+    setPreviewError('');
+    setPreviewLoading(true);
+    try {
+      const data = await api.discoverPreview(item.feedUrl);
+      setPreviewData(data);
+    } catch (err) {
+      setPreviewError(err.message || t('discover.previewError'));
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -113,6 +138,9 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
       });
       setResults((prev) =>
         prev.map((r) => (r.feedUrl === item.feedUrl ? { ...r, subscribed: true } : r))
+      );
+      setPreviewSource((prev) =>
+        prev && prev.feedUrl === item.feedUrl ? { ...prev, subscribed: true } : prev
       );
       if (onSubscribed) onSubscribed();
     } catch (err) {
@@ -190,6 +218,107 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+          {previewSource ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewSource(null)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>{t('discover.backToResults')}</span>
+                  </button>
+                  <div className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0">
+                    {previewSource.faviconUrl ? (
+                      <img src={previewSource.faviconUrl} alt="" className="w-5 h-5 object-contain" />
+                    ) : (
+                      <Rss className="w-4 h-4 text-orange-500" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                      {previewData?.title || previewSource.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      {formatDomain(previewSource.siteUrl || previewSource.feedUrl)}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={previewSource.subscribed || subscribingUrl === previewSource.feedUrl}
+                  onClick={() => handleSubscribe(previewSource)}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0 ${
+                    previewSource.subscribed
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 cursor-default'
+                      : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm shadow-orange-500/20 cursor-pointer'
+                  }`}
+                >
+                  {subscribingUrl === previewSource.feedUrl ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : previewSource.subscribed ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {previewSource.subscribed ? t('discover.subscribed') : t('discover.subscribe')}
+                  </span>
+                </button>
+              </div>
+
+              {previewLoading ? (
+                <div className="py-12 flex flex-col items-center justify-center gap-2 text-sm text-slate-400">
+                  <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
+                  <span>{t('common.loading')}</span>
+                </div>
+              ) : previewError ? (
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-4 text-sm text-rose-700 dark:text-rose-300">
+                  {previewError}
+                </div>
+              ) : !previewData?.items?.length ? (
+                <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                  {t('discover.previewEmpty')}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    {t('discover.previewLatest')}
+                  </div>
+                  {previewData.items.map((art, idx) => (
+                    <a
+                      key={art.link || idx}
+                      href={art.link || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-orange-500/50 hover:bg-white dark:hover:bg-slate-800/80 p-4 transition"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                          {art.title}
+                        </h4>
+                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                      </div>
+                      {art.publishedAt && (
+                        <div className="text-[11px] text-slate-400 mt-1">
+                          {new Date(art.publishedAt).toLocaleDateString()}
+                        </div>
+                      )}
+                      {art.summary && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2 leading-relaxed">
+                          {art.summary}
+                        </p>
+                      )}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
           {/* Unified Search Bar + Language Filter */}
           <div className="flex flex-col sm:flex-row items-stretch rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 transition overflow-hidden">
             <div className="flex items-center gap-2.5 flex-1 px-3.5 py-2.5">
@@ -339,7 +468,8 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
                   return (
                     <div
                       key={item.id || item.feedUrl}
-                      className="flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition"
+                      onClick={() => openPreview(item)}
+                      className="flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-3.5 hover:border-orange-500/40 dark:hover:border-orange-500/40 transition cursor-pointer"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2 mb-2">
@@ -358,11 +488,26 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
                             )}
                           </div>
 
-                          <button
-                            type="button"
-                            disabled={item.subscribed || isBusy}
-                            onClick={() => handleSubscribe(item)}
-                            title={
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openPreview(item);
+                              }}
+                              title={t('discover.preview')}
+                              className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={item.subscribed || isBusy}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSubscribe(item);
+                              }}
+                              title={
                               item.subscribed
                                 ? t('discover.subscribed')
                                 : t('discover.subscribe')
@@ -381,6 +526,7 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
                               <Plus className="w-4 h-4" />
                             )}
                           </button>
+                          </div>
                         </div>
 
                         <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 line-clamp-1">
@@ -449,6 +595,8 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
                 })}
               </div>
             </div>
+          )}
+            </>
           )}
         </div>
       </div>
