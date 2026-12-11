@@ -330,6 +330,8 @@ export default {
     subscribed: 'Iscritto',
     subscribeError: 'Impossibile iscriversi al feed',
     error: 'Errore nella ricerca delle fonti',
+    shuffle: 'Cambia suggerimenti',
+    perWeek: 'sett.',
     topic: {
       technology: 'Tecnologia',
       dev: 'Sviluppo',

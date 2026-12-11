@@ -330,6 +330,8 @@ export default {
     subscribed: 'Suscrito',
     subscribeError: 'No se pudo añadir la suscripción',
     error: 'Error al buscar fuentes',
+    shuffle: 'Cambiar sugerencias',
+    perWeek: 'sem',
     topic: {
       technology: 'Tecnología',
       dev: 'Desarrollo',

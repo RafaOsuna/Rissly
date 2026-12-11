@@ -330,6 +330,8 @@ export default {
     subscribed: '已订阅',
     subscribeError: '无法订阅此源',
     error: '搜索订阅源失败',
+    shuffle: '换一批推荐',
+    perWeek: '周',
     topic: {
       technology: '科技',
       dev: '软件开发',

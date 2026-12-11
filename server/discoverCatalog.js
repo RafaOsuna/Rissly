@@ -14,7 +14,7 @@ export const DISCOVER_TOPICS = [
 ];
 
 export const DISCOVER_FEEDS = [
-  // Technology (ES)
+  // ======================== ESPAÑOL (ES) ========================
   {
     id: 'xataka',
     title: 'Xataka',
@@ -51,7 +51,179 @@ export const DISCOVER_FEEDS = [
     topic: 'technology',
     language: 'es',
   },
-  // Technology (EN)
+  {
+    id: 'elchapuzas',
+    title: 'El Chapuzas Informático',
+    description: 'Hardware, tarjetas gráficas, procesadores y actualidad PC.',
+    feedUrl: 'https://elchapuzasinformatico.com/feed/',
+    siteUrl: 'https://elchapuzasinformatico.com',
+    topic: 'technology',
+    language: 'es',
+  },
+  {
+    id: 'muylinux',
+    title: 'MuyLinux',
+    description: 'Actualidad sobre Linux, software libre y código abierto.',
+    feedUrl: 'https://www.muylinux.com/feed/',
+    siteUrl: 'https://www.muylinux.com',
+    topic: 'dev',
+    language: 'es',
+  },
+  {
+    id: 'midudev',
+    title: 'midudev',
+    description: 'Desarrollo web, JavaScript, React y programación moderna.',
+    feedUrl: 'https://midu.dev/rss.xml',
+    siteUrl: 'https://midu.dev',
+    topic: 'dev',
+    language: 'es',
+  },
+  {
+    id: 'desarrolloweb',
+    title: 'DesarrolloWeb.com',
+    description: 'Tutoriales y artículos de programación, frontend y backend.',
+    feedUrl: 'https://desarrolloweb.com/rss/',
+    siteUrl: 'https://desarrolloweb.com',
+    topic: 'dev',
+    language: 'es',
+  },
+  {
+    id: 'microsiervos',
+    title: 'Microsiervos',
+    description: 'Divulgación científica, espacio, tecnología y curiosidades.',
+    feedUrl: 'https://www.microsiervos.com/index.xml',
+    siteUrl: 'https://www.microsiervos.com',
+    topic: 'science',
+    language: 'es',
+  },
+  {
+    id: 'agencia-sinc',
+    title: 'Agencia SINC',
+    description: 'Noticias de ciencia, tecnología e innovación en español.',
+    feedUrl: 'https://www.agenciasinc.es/var/ezflow_site/storage/xml/rss/noticias.xml',
+    siteUrl: 'https://www.agenciasinc.es',
+    topic: 'science',
+    language: 'es',
+  },
+  {
+    id: 'elpais',
+    title: 'EL PAÍS — Últimas noticias',
+    description: 'Actualidad nacional e internacional, opinión y cultura.',
+    feedUrl: 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada',
+    siteUrl: 'https://elpais.com',
+    topic: 'news',
+    language: 'es',
+  },
+  {
+    id: 'eldiario',
+    title: 'elDiario.es',
+    description: 'Periodismo a pesar de todo: actualidad, política y sociedad.',
+    feedUrl: 'https://www.eldiario.es/rss/',
+    siteUrl: 'https://www.eldiario.es',
+    topic: 'news',
+    language: 'es',
+  },
+  {
+    id: '20minutos',
+    title: '20minutos.es',
+    description: 'Noticias de última hora en España y el mundo.',
+    feedUrl: 'https://www.20minutos.es/rss/',
+    siteUrl: 'https://www.20minutos.es',
+    topic: 'news',
+    language: 'es',
+  },
+  {
+    id: 'mixxio',
+    title: 'Mixx.io',
+    description: 'Podcast diario de tecnología y actualidad digital por Álex Barredo.',
+    feedUrl: 'https://mixx.io/feed/',
+    siteUrl: 'https://mixx.io',
+    topic: 'podcasts',
+    language: 'es',
+  },
+  {
+    id: 'kernel',
+    title: 'Kernel',
+    description: 'Podcast sobre tecnología, software libre y cultura digital.',
+    feedUrl: 'https://www.kernel.es/feed/podcast/',
+    siteUrl: 'https://www.kernel.es',
+    topic: 'podcasts',
+    language: 'es',
+  },
+  {
+    id: 'vidaextra',
+    title: 'VidaExtra',
+    description: 'Videojuegos, consolas, PC, análisis y lanzamientos.',
+    feedUrl: 'https://www.vidaextra.com/feedburner.xml',
+    siteUrl: 'https://www.vidaextra.com',
+    topic: 'gaming',
+    language: 'es',
+  },
+  {
+    id: 'eurogamer-es',
+    title: 'Eurogamer.es',
+    description: 'Noticias, análisis y reportajes de videojuegos.',
+    feedUrl: 'https://www.eurogamer.es/feed',
+    siteUrl: 'https://www.eurogamer.es',
+    topic: 'gaming',
+    language: 'es',
+  },
+  {
+    id: 'espinof',
+    title: 'Espinof',
+    description: 'Cine, series de televisión, críticas y estrenos de streaming.',
+    feedUrl: 'https://www.espinof.com/feedburner.xml',
+    siteUrl: 'https://www.espinof.com',
+    topic: 'cinema',
+    language: 'es',
+  },
+  {
+    id: 'mondosonoro',
+    title: 'MondoSonoro',
+    description: 'Actualidad musical, discos, conciertos y festivales.',
+    feedUrl: 'https://www.mondosonoro.com/feed/',
+    siteUrl: 'https://www.mondosonoro.com',
+    topic: 'music',
+    language: 'es',
+  },
+  {
+    id: 'marca',
+    title: 'MARCA',
+    description: 'Fútbol, motor, baloncesto y actualidad deportiva.',
+    feedUrl: 'https://e00-marca.uecdn.es/rss/portada.xml',
+    siteUrl: 'https://www.marca.com',
+    topic: 'sports',
+    language: 'es',
+  },
+  {
+    id: 'graffica',
+    title: 'Gràffica',
+    description: 'Diseño gráfico, tipografía, creatividad y cultura visual.',
+    feedUrl: 'https://graffica.info/feed/',
+    siteUrl: 'https://graffica.info',
+    topic: 'design',
+    language: 'es',
+  },
+  {
+    id: 'directoalpaladar',
+    title: 'Directo al Paladar',
+    description: 'Recetas de cocina, gastronomía y trucos culinarios.',
+    feedUrl: 'https://www.directoalpaladar.com/feedburner.xml',
+    siteUrl: 'https://www.directoalpaladar.com',
+    topic: 'food',
+    language: 'es',
+  },
+  {
+    id: 'elblogsalmon',
+    title: 'El Blog Salmón',
+    description: 'Economía, finanzas personales, mercados y empresa.',
+    feedUrl: 'https://www.elblogsalmon.com/feedburner.xml',
+    siteUrl: 'https://www.elblogsalmon.com',
+    topic: 'finance',
+    language: 'es',
+  },
+
+  // ======================== ENGLISH (EN) ========================
   {
     id: 'arstechnica',
     title: 'Ars Technica',
@@ -87,26 +259,6 @@ export const DISCOVER_FEEDS = [
     siteUrl: 'https://techcrunch.com',
     topic: 'technology',
     language: 'en',
-  },
-
-  // Software Dev (ES & EN)
-  {
-    id: 'muylinux',
-    title: 'MuyLinux',
-    description: 'Actualidad sobre Linux, software libre y código abierto.',
-    feedUrl: 'https://www.muylinux.com/feed/',
-    siteUrl: 'https://www.muylinux.com',
-    topic: 'dev',
-    language: 'es',
-  },
-  {
-    id: 'midudev',
-    title: 'midudev',
-    description: 'Desarrollo web, JavaScript, React y programación moderna.',
-    feedUrl: 'https://midu.dev/rss.xml',
-    siteUrl: 'https://midu.dev',
-    topic: 'dev',
-    language: 'es',
   },
   {
     id: 'hackernews',
@@ -144,26 +296,6 @@ export const DISCOVER_FEEDS = [
     topic: 'dev',
     language: 'en',
   },
-
-  // Science (ES & EN)
-  {
-    id: 'microsiervos',
-    title: 'Microsiervos',
-    description: 'Divulgación científica, espacio, tecnología y curiosidades.',
-    feedUrl: 'https://www.microsiervos.com/index.xml',
-    siteUrl: 'https://www.microsiervos.com',
-    topic: 'science',
-    language: 'es',
-  },
-  {
-    id: 'agencia-sinc',
-    title: 'Agencia SINC',
-    description: 'Noticias de ciencia, tecnología e innovación en español.',
-    feedUrl: 'https://www.agenciasinc.es/var/ezflow_site/storage/xml/rss/noticias.xml',
-    siteUrl: 'https://www.agenciasinc.es',
-    topic: 'science',
-    language: 'es',
-  },
   {
     id: 'quantamagazine',
     title: 'Quanta Magazine',
@@ -181,35 +313,6 @@ export const DISCOVER_FEEDS = [
     siteUrl: 'https://www.nasa.gov',
     topic: 'science',
     language: 'en',
-  },
-
-  // News (ES, EN, DE, IT)
-  {
-    id: 'elpais',
-    title: 'EL PAÍS — Últimas noticias',
-    description: 'Actualidad nacional e internacional, opinión y cultura.',
-    feedUrl: 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada',
-    siteUrl: 'https://elpais.com',
-    topic: 'news',
-    language: 'es',
-  },
-  {
-    id: 'eldiario',
-    title: 'elDiario.es',
-    description: 'Periodismo a pesar de todo: actualidad, política y sociedad.',
-    feedUrl: 'https://www.eldiario.es/rss/',
-    siteUrl: 'https://www.eldiario.es',
-    topic: 'news',
-    language: 'es',
-  },
-  {
-    id: '20minutos',
-    title: '20minutos.es',
-    description: 'Noticias de última hora en España y el mundo.',
-    feedUrl: 'https://www.20minutos.es/rss/',
-    siteUrl: 'https://www.20minutos.es',
-    topic: 'news',
-    language: 'es',
   },
   {
     id: 'bbc-world',
@@ -230,44 +333,6 @@ export const DISCOVER_FEEDS = [
     language: 'en',
   },
   {
-    id: 'tagesschau',
-    title: 'Tagesschau',
-    description: 'Aktuelle Nachrichten aus Deutschland und der Welt.',
-    feedUrl: 'https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml',
-    siteUrl: 'https://www.tagesschau.de',
-    topic: 'news',
-    language: 'de',
-  },
-  {
-    id: 'ansa',
-    title: 'ANSA.it — Ultima Ora',
-    description: 'Notizie dall’Italia e dal mondo in tempo reale.',
-    feedUrl: 'https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml',
-    siteUrl: 'https://www.ansa.it',
-    topic: 'news',
-    language: 'it',
-  },
-
-  // Podcasts (ES & EN)
-  {
-    id: 'mixxio',
-    title: 'Mixx.io',
-    description: 'Podcast diario de tecnología y actualidad digital por Álex Barredo.',
-    feedUrl: 'https://mixx.io/feed/',
-    siteUrl: 'https://mixx.io',
-    topic: 'podcasts',
-    language: 'es',
-  },
-  {
-    id: 'kernel',
-    title: 'Kernel',
-    description: 'Podcast sobre tecnología, software libre y cultura digital.',
-    feedUrl: 'https://www.kernel.es/feed/podcast/',
-    siteUrl: 'https://www.kernel.es',
-    topic: 'podcasts',
-    language: 'es',
-  },
-  {
     id: 'syntaxfm',
     title: 'Syntax — Tasty Web Dev Treats',
     description: 'Full-stack web development podcast with Wes Bos & Scott Tolinski.',
@@ -275,35 +340,6 @@ export const DISCOVER_FEEDS = [
     siteUrl: 'https://syntax.fm',
     topic: 'podcasts',
     language: 'en',
-  },
-  {
-    id: 'atp',
-    title: 'Accidental Tech Podcast',
-    description: 'Three nerds discussing tech, Apple, programming, and cars.',
-    feedUrl: 'https://cdn.atp.fm/rss/public?wt=json',
-    siteUrl: 'https://atp.fm',
-    topic: 'podcasts',
-    language: 'en',
-  },
-
-  // Gaming (ES & EN)
-  {
-    id: 'vidaextra',
-    title: 'VidaExtra',
-    description: 'Videojuegos, consolas, PC, análisis y lanzamientos.',
-    feedUrl: 'https://www.vidaextra.com/feedburner.xml',
-    siteUrl: 'https://www.vidaextra.com',
-    topic: 'gaming',
-    language: 'es',
-  },
-  {
-    id: 'eurogamer-es',
-    title: 'Eurogamer.es',
-    description: 'Noticias, análisis y reportajes de videojuegos.',
-    feedUrl: 'https://www.eurogamer.es/feed',
-    siteUrl: 'https://www.eurogamer.es',
-    topic: 'gaming',
-    language: 'es',
   },
   {
     id: 'polygon',
@@ -314,17 +350,6 @@ export const DISCOVER_FEEDS = [
     topic: 'gaming',
     language: 'en',
   },
-
-  // Cinema & TV (ES & EN)
-  {
-    id: 'espinof',
-    title: 'Espinof',
-    description: 'Cine, series de televisión, críticas y estrenos de streaming.',
-    feedUrl: 'https://www.espinof.com/feedburner.xml',
-    siteUrl: 'https://www.espinof.com',
-    topic: 'cinema',
-    language: 'es',
-  },
   {
     id: 'indiewire',
     title: 'IndieWire',
@@ -333,17 +358,6 @@ export const DISCOVER_FEEDS = [
     siteUrl: 'https://www.indiewire.com',
     topic: 'cinema',
     language: 'en',
-  },
-
-  // Music (ES & EN)
-  {
-    id: 'mondosonoro',
-    title: 'MondoSonoro',
-    description: 'Actualidad musical, discos, conciertos y festivales.',
-    feedUrl: 'https://www.mondosonoro.com/feed/',
-    siteUrl: 'https://www.mondosonoro.com',
-    topic: 'music',
-    language: 'es',
   },
   {
     id: 'pitchfork',
@@ -354,17 +368,6 @@ export const DISCOVER_FEEDS = [
     topic: 'music',
     language: 'en',
   },
-
-  // Sports (ES & EN)
-  {
-    id: 'marca',
-    title: 'MARCA',
-    description: 'Fútbol, motor, baloncesto y actualidad deportiva.',
-    feedUrl: 'https://e00-marca.uecdn.es/rss/portada.xml',
-    siteUrl: 'https://www.marca.com',
-    topic: 'sports',
-    language: 'es',
-  },
   {
     id: 'espn',
     title: 'ESPN Top Headlines',
@@ -373,17 +376,6 @@ export const DISCOVER_FEEDS = [
     siteUrl: 'https://www.espn.com',
     topic: 'sports',
     language: 'en',
-  },
-
-  // Design (ES & EN)
-  {
-    id: 'graffica',
-    title: 'Gràffica',
-    description: 'Diseño gráfico, tipografía, creatividad y cultura visual.',
-    feedUrl: 'https://graffica.info/feed/',
-    siteUrl: 'https://graffica.info',
-    topic: 'design',
-    language: 'es',
   },
   {
     id: 'smashing',
@@ -394,17 +386,6 @@ export const DISCOVER_FEEDS = [
     topic: 'design',
     language: 'en',
   },
-
-  // Food (ES & EN)
-  {
-    id: 'directoalpaladar',
-    title: 'Directo al Paladar',
-    description: 'Recetas de cocina, gastronomía y trucos culinarios.',
-    feedUrl: 'https://www.directoalpaladar.com/feedburner.xml',
-    siteUrl: 'https://www.directoalpaladar.com',
-    topic: 'food',
-    language: 'es',
-  },
   {
     id: 'seriouseats',
     title: 'Serious Eats',
@@ -413,17 +394,6 @@ export const DISCOVER_FEEDS = [
     siteUrl: 'https://www.seriouseats.com',
     topic: 'food',
     language: 'en',
-  },
-
-  // Finance (ES & EN)
-  {
-    id: 'elblogsalmon',
-    title: 'El Blog Salmón',
-    description: 'Economía, finanzas personales, mercados y empresa.',
-    feedUrl: 'https://www.elblogsalmon.com/feedburner.xml',
-    siteUrl: 'https://www.elblogsalmon.com',
-    topic: 'finance',
-    language: 'es',
   },
   {
     id: 'ft-home',
@@ -434,7 +404,204 @@ export const DISCOVER_FEEDS = [
     topic: 'finance',
     language: 'en',
   },
+
+  // ======================== DEUTSCH (DE) ========================
+  {
+    id: 'heise',
+    title: 'heise online',
+    description: 'IT-Nachrichten, Tests, Hintergründe und Technik-News.',
+    feedUrl: 'https://www.heise.de/rss/heise-atom.xml',
+    siteUrl: 'https://www.heise.de',
+    topic: 'technology',
+    language: 'de',
+  },
+  {
+    id: 'golem',
+    title: 'Golem.de',
+    description: 'IT-News für Profis: Software, Hardware, Netzpolitik und Wissenschaft.',
+    feedUrl: 'https://rss.golem.de/rss.php?feed=ATOM1.0',
+    siteUrl: 'https://www.golem.de',
+    topic: 'dev',
+    language: 'de',
+  },
+  {
+    id: 'netzpolitik',
+    title: 'netzpolitik.org',
+    description: 'Plattform für digitale Freiheitsrechte, Datenschutz und Netzpolitik.',
+    feedUrl: 'https://netzpolitik.org/feed/',
+    siteUrl: 'https://netzpolitik.org',
+    topic: 'technology',
+    language: 'de',
+  },
+  {
+    id: 'tagesschau',
+    title: 'Tagesschau',
+    description: 'Aktuelle Nachrichten aus Deutschland und der Welt.',
+    feedUrl: 'https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml',
+    siteUrl: 'https://www.tagesschau.de',
+    topic: 'news',
+    language: 'de',
+  },
+  {
+    id: 'spiegel',
+    title: 'DER SPIEGEL',
+    description: 'Nachrichten, Analysen, Kommentare und Hintergründe.',
+    feedUrl: 'https://www.spiegel.de/schlagzeilen/index.rss',
+    siteUrl: 'https://www.spiegel.de',
+    topic: 'news',
+    language: 'de',
+  },
+  {
+    id: 'spektrum',
+    title: 'Spektrum der Wissenschaft',
+    description: 'Aktuelle Berichte aus Forschung, Physik, Medizin und Astronomie.',
+    feedUrl: 'https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406',
+    siteUrl: 'https://www.spektrum.de',
+    topic: 'science',
+    language: 'de',
+  },
+  {
+    id: 'gamestar',
+    title: 'GameStar',
+    description: 'PC-Spiele, Tests, Previews, Videos und Hardware-Guides.',
+    feedUrl: 'https://www.gamestar.de/rss/gamestar.rss',
+    siteUrl: 'https://www.gamestar.de',
+    topic: 'gaming',
+    language: 'de',
+  },
+
+  // ======================== ITALIANO (IT) ========================
+  {
+    id: 'ilpost',
+    title: 'Il Post',
+    description: 'Notizie, approfondimenti, cultura e storie dal mondo.',
+    feedUrl: 'https://www.ilpost.it/feed/',
+    siteUrl: 'https://www.ilpost.it',
+    topic: 'news',
+    language: 'it',
+  },
+  {
+    id: 'ansa',
+    title: 'ANSA.it — Ultima Ora',
+    description: 'Notizie dall’Italia e dal mondo in tempo reale.',
+    feedUrl: 'https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml',
+    siteUrl: 'https://www.ansa.it',
+    topic: 'news',
+    language: 'it',
+  },
+  {
+    id: 'puntoinformatico',
+    title: 'Punto Informatico',
+    description: 'Quotidiano di tecnologia, sicurezza, software e digitale.',
+    feedUrl: 'https://www.punto-informatico.it/feed/',
+    siteUrl: 'https://www.punto-informatico.it',
+    topic: 'technology',
+    language: 'it',
+  },
+  {
+    id: 'hwupgrade',
+    title: 'Hardware Upgrade',
+    description: 'Notizie, recensioni hardware, smartphone e informatica.',
+    feedUrl: 'https://www.hwupgrade.it/rss_news.xml',
+    siteUrl: 'https://www.hwupgrade.it',
+    topic: 'technology',
+    language: 'it',
+  },
+  {
+    id: 'multiplayer-it',
+    title: 'Multiplayer.it',
+    description: 'Videogiochi, recensioni, cinema e cultura pop in italiano.',
+    feedUrl: 'https://multiplayer.it/feed/rss/notizie/',
+    siteUrl: 'https://multiplayer.it',
+    topic: 'gaming',
+    language: 'it',
+  },
+  {
+    id: 'lescienze',
+    title: 'Le Scienze',
+    description: 'Scienza, ricerca, medicina, spazio e tecnologia.',
+    feedUrl: 'https://www.lescienze.it/rss/all/rss2.0.xml',
+    siteUrl: 'https://www.lescienze.it',
+    topic: 'science',
+    language: 'it',
+  },
+
+  // ======================== 中文 (ZH) ========================
+  {
+    id: 'sspai',
+    title: '少数派 sspai',
+    description: '高效工作、品质生活与数字工具评测社区。',
+    feedUrl: 'https://sspai.com/feed',
+    siteUrl: 'https://sspai.com',
+    topic: 'technology',
+    language: 'zh',
+  },
+  {
+    id: 'ifanr',
+    title: '爱范儿 ifanr',
+    description: '聚焦新消费与前沿科技产品的深度报道。',
+    feedUrl: 'https://www.ifanr.com/feed',
+    siteUrl: 'https://www.ifanr.com',
+    topic: 'technology',
+    language: 'zh',
+  },
+  {
+    id: 'ruanyifeng',
+    title: '阮一峰的网络日志',
+    description: '科技爱好者周刊、软件开发与互联网技术随笔。',
+    feedUrl: 'https://www.ruanyifeng.com/blog/atom.xml',
+    siteUrl: 'https://www.ruanyifeng.com/blog/',
+    topic: 'dev',
+    language: 'zh',
+  },
+  {
+    id: 'solidot',
+    title: 'Solidot',
+    description: '奇客的资讯，重要的东西：开源、科学与技术新闻。',
+    feedUrl: 'https://www.solidot.org/index.rss',
+    siteUrl: 'https://www.solidot.org',
+    topic: 'dev',
+    language: 'zh',
+  },
+  {
+    id: '36kr',
+    title: '36氪',
+    description: '商业新闻、创投动态与科技创新资讯。',
+    feedUrl: 'https://36kr.com/feed',
+    siteUrl: 'https://36kr.com',
+    topic: 'finance',
+    language: 'zh',
+  },
+  {
+    id: 'gcores',
+    title: '机核 GCORES',
+    description: '电子游戏、播客与二次元文化深度内容。',
+    feedUrl: 'https://www.gcores.com/rss',
+    siteUrl: 'https://www.gcores.com',
+    topic: 'gaming',
+    language: 'zh',
+  },
 ];
+
+const TOPIC_KEYWORDS = {
+  all: { es: 'tecnología actualidad', en: 'technology news', de: 'nachrichten technik', it: 'tecnologia notizie', zh: '科技 新闻' },
+  technology: { es: 'tecnología', en: 'technology', de: 'technologie', it: 'tecnologia', zh: '科技' },
+  dev: { es: 'programación desarrollo', en: 'software engineering', de: 'programmierung', it: 'sviluppo software', zh: '编程 开发' },
+  science: { es: 'ciencia divulgación', en: 'science', de: 'wissenschaft', it: 'scienza', zh: '科学' },
+  news: { es: 'noticias actualidad', en: 'world news', de: 'nachrichten', it: 'notizie italia', zh: '新闻' },
+  podcasts: { es: 'podcast español', en: 'podcast', de: 'podcast deutsch', it: 'podcast italiano', zh: '播客' },
+  gaming: { es: 'videojuegos', en: 'gaming', de: 'gaming spiele', it: 'videogiochi', zh: '游戏' },
+  cinema: { es: 'cine series', en: 'movies film', de: 'kino film', it: 'cinema serie', zh: '电影' },
+  music: { es: 'música', en: 'music', de: 'musik', it: 'musica', zh: '音乐' },
+  sports: { es: 'deportes', en: 'sports', de: 'sport', it: 'sport', zh: '体育' },
+  design: { es: 'diseño ux', en: 'design ui', de: 'design', it: 'design', zh: '设计' },
+  food: { es: 'recetas cocina', en: 'cooking food', de: 'kochen rezepte', it: 'cucina ricette', zh: '美食' },
+  finance: { es: 'economía finanzas', en: 'finance markets', de: 'wirtschaft finanzen', it: 'economia finanza', zh: '财经' },
+};
+
+const LIVE_CACHE = new Map();
+const CACHE_TTL_MS = 30 * 60 * 1000;
+const STALE_FEED_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
 
 export function faviconFromSite(siteUrl) {
   try {
@@ -442,6 +609,81 @@ export function faviconFromSite(siteUrl) {
     return `${u.origin}/favicon.ico`;
   } catch {
     return null;
+  }
+}
+
+export function shuffleArray(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export async function fetchLiveDiscoverFeeds({ q = '', topic = 'all', lang = 'all' } = {}) {
+  const cleanQ = String(q || '').trim();
+  const cleanTopic = String(topic || 'all').trim().toLowerCase();
+  const cleanLang = String(lang || 'all').trim().toLowerCase();
+
+  let searchTerm = cleanQ;
+  if (!searchTerm) {
+    const map = TOPIC_KEYWORDS[cleanTopic] || TOPIC_KEYWORDS.all;
+    searchTerm = map[cleanLang] || map.en;
+  }
+
+  const cacheKey = `${searchTerm}|${cleanTopic}|${cleanLang}`;
+  const cached = LIVE_CACHE.get(cacheKey);
+  if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+    return cached.items;
+  }
+
+  const params = new URLSearchParams({
+    query: searchTerm,
+    count: '16',
+  });
+  if (cleanLang && cleanLang !== 'all') {
+    params.set('locale', cleanLang);
+  }
+
+  try {
+    const resp = await fetch(`https://cloud.feedly.com/v3/search/feeds?${params.toString()}`, {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    const now = Date.now();
+    const mapped = [];
+
+    for (const entry of data.results || []) {
+      if (entry.valid === false) continue;
+      if (entry.lastUpdated && now - Number(entry.lastUpdated) > STALE_FEED_MAX_AGE_MS) continue;
+      const rawFeedId = String(entry.feedId || entry.id || '');
+      const feedUrl = rawFeedId.startsWith('feed/') ? rawFeedId.slice(5) : rawFeedId;
+      if (!feedUrl.startsWith('http')) continue;
+
+      const entryLang = String(entry.language || '').toLowerCase().slice(0, 2);
+      if (cleanLang !== 'all' && entryLang && entryLang !== cleanLang) continue;
+
+      mapped.push({
+        id: `live-${feedUrl}`,
+        title: entry.title || feedUrl,
+        description: entry.description || entry.website || '',
+        feedUrl,
+        siteUrl: entry.website || feedUrl,
+        faviconUrl: entry.iconUrl || entry.visualUrl || faviconFromSite(entry.website || feedUrl),
+        topic: cleanTopic !== 'all' ? cleanTopic : (entry.topics?.[0] || 'technology'),
+        language: entryLang || (cleanLang !== 'all' ? cleanLang : 'en'),
+        velocity: typeof entry.velocity === 'number' ? Math.round(entry.velocity * 10) / 10 : null,
+        subscribers: typeof entry.subscribers === 'number' ? entry.subscribers : null,
+        source: 'live',
+      });
+    }
+
+    LIVE_CACHE.set(cacheKey, { ts: now, items: mapped });
+    return mapped;
+  } catch {
+    return [];
   }
 }
 

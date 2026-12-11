@@ -330,6 +330,8 @@ export default {
     subscribed: 'Abonniert',
     subscribeError: 'Feed konnte nicht abonniert werden',
     error: 'Fehler bei der Quellensuche',
+    shuffle: 'Vorschläge neu mischen',
+    perWeek: 'Wo.',
     topic: {
       technology: 'Technologie',
       dev: 'Entwicklung',

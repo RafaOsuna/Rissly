@@ -21,6 +21,7 @@ import {
   TrendingUp,
   Globe,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { useI18n } from '../i18n/index.jsx';
@@ -46,14 +47,16 @@ const LANG_OPTIONS = [
   { value: 'en', label: 'English' },
   { value: 'de', label: 'Deutsch' },
   { value: 'it', label: 'Italiano' },
+  { value: 'zh', label: '中文' },
 ];
 
 export default function DiscoverModal({ open, onClose, folders = [], onSubscribed }) {
-  const { t, lang: uiLang } = useI18n();
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [filterLang, setFilterLang] = useState('all');
   const [targetFolderId, setTargetFolderId] = useState('');
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [topics, setTopics] = useState([]);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -95,7 +98,7 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, query, selectedTopic, filterLang, t]);
+  }, [open, query, selectedTopic, filterLang, shuffleSeed, t]);
 
   if (!open) return null;
 
@@ -306,12 +309,23 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
                   </span>
                 )}
               </div>
-              {loading && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  {t('common.loading')}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {loading ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    {t('common.loading')}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShuffleSeed((s) => s + 1)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>{t('discover.shuffle')}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {results.length === 0 && !loading ? (
@@ -380,6 +394,11 @@ export default function DiscoverModal({ open, onClose, folders = [], onSubscribe
                       <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[11px] text-slate-400">
                         <span className="truncate">{formatDomain(item.siteUrl || item.feedUrl)}</span>
                         <div className="flex items-center gap-1 shrink-0">
+                          {item.velocity > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 tabular-nums">
+                              {Math.round(item.velocity)}/{t('discover.perWeek')}
+                            </span>
+                          )}
                           {item.source === 'discovered' && (
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 font-medium">
                               <Sparkles className="w-2.5 h-2.5" />

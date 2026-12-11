@@ -330,6 +330,8 @@ export default {
     subscribed: 'Subscribed',
     subscribeError: 'Could not subscribe to this feed',
     error: 'Failed to search sources',
+    shuffle: 'Refresh suggestions',
+    perWeek: 'wk',
     topic: {
       technology: 'Technology',
       dev: 'Software Dev',

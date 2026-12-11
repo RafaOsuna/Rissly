@@ -11,7 +11,11 @@ import {
   applyRulesToArticle,
   computeFeedHealth,
 } from './feedService.js';
-import { queryDiscoverCatalog } from './discoverCatalog.js';
+import {
+  queryDiscoverCatalog,
+  fetchLiveDiscoverFeeds,
+  shuffleArray,
+} from './discoverCatalog.js';
 
 export function createApiRouter(db) {
   const router = express.Router();
@@ -1047,27 +1051,29 @@ export function createApiRouter(db) {
     res.json({ settings });
   });
 
-  // Discover feeds & topics directory (with live URL auto-discovery & podcast search)
+  // Discover feeds & topics directory (with live Feedly index, URL auto-discovery & podcast search)
   router.get('/discover', async (req, res) => {
     const q = String(req.query.q || '').trim();
     const topic = String(req.query.topic || 'all').trim();
     const lang = String(req.query.lang || 'all').trim();
 
-    const { topics, results } = queryDiscoverCatalog({ q, topic, lang });
-    const seenUrls = new Set(results.map((r) => r.feedUrl));
+    const { topics, results: catalogResults } = queryDiscoverCatalog({ q, topic, lang });
+    const seenUrls = new Set(catalogResults.map((r) => r.feedUrl));
+    let combined = [...catalogResults];
 
     // If user pasted a website URL or domain, try auto-discovering its feed
     const looksLikeUrl =
       /^https?:\/\//i.test(q) ||
       (!q.includes(' ') && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(q));
 
+    let discoveredTop = null;
     if (looksLikeUrl) {
       const candidate = /^https?:\/\//i.test(q) ? q : `https://${q}`;
       try {
         const discovered = await discoverAndParseFeed(candidate);
         if (discovered?.feedUrl && !seenUrls.has(discovered.feedUrl)) {
           seenUrls.add(discovered.feedUrl);
-          results.unshift({
+          discoveredTop = {
             id: `discovered-${discovered.feedUrl}`,
             title: discovered.title || candidate,
             description: discovered.description || discovered.siteUrl || discovered.feedUrl,
@@ -1077,37 +1083,56 @@ export function createApiRouter(db) {
             topic: topic !== 'all' ? topic : 'technology',
             language: lang !== 'all' ? lang : 'en',
             source: 'discovered',
-          });
+          };
         }
       } catch {
         // Ignore discovery errors when typing partial domains
       }
-    } else if (q.length >= 2 && (topic === 'podcasts' || topic === 'all')) {
-      // Optional live podcast search via public iTunes Search API
-      try {
-        const itunesUrl = `https://itunes.apple.com/search?media=podcast&limit=6&term=${encodeURIComponent(q)}`;
-        const resp = await fetch(itunesUrl, { signal: AbortSignal.timeout(2500) });
-        if (resp.ok) {
-          const data = await resp.json();
-          for (const item of data.results || []) {
-            if (!item.feedUrl || seenUrls.has(item.feedUrl)) continue;
-            seenUrls.add(item.feedUrl);
-            results.push({
-              id: `itunes-${item.collectionId || item.feedUrl}`,
-              title: item.collectionName || item.trackName || 'Podcast',
-              description: item.artistName ? `${item.artistName} · ${item.primaryGenreName || 'Podcast'}` : (item.primaryGenreName || 'Podcast'),
-              feedUrl: item.feedUrl,
-              siteUrl: item.collectionViewUrl || item.feedUrl,
-              faviconUrl: item.artworkUrl100 || item.artworkUrl60 || null,
-              topic: 'podcasts',
-              language: lang !== 'all' ? lang : 'en',
-              source: 'itunes',
-            });
-          }
-        }
-      } catch {
-        // Gracefully ignore if offline or iTunes API times out
+    } else {
+      // Fetch live active feeds from Feedly public search index (with 30m cache & fallback)
+      const [liveFeeds, podcastFeeds] = await Promise.all([
+        fetchLiveDiscoverFeeds({ q, topic, lang }),
+        q.length >= 2 && (topic === 'podcasts' || topic === 'all')
+          ? (async () => {
+              try {
+                const itunesUrl = `https://itunes.apple.com/search?media=podcast&limit=6&term=${encodeURIComponent(q)}`;
+                const resp = await fetch(itunesUrl, { signal: AbortSignal.timeout(2500) });
+                if (!resp.ok) return [];
+                const data = await resp.json();
+                return (data.results || [])
+                  .filter((item) => item.feedUrl)
+                  .map((item) => ({
+                    id: `itunes-${item.collectionId || item.feedUrl}`,
+                    title: item.collectionName || item.trackName || 'Podcast',
+                    description: item.artistName
+                      ? `${item.artistName} · ${item.primaryGenreName || 'Podcast'}`
+                      : item.primaryGenreName || 'Podcast',
+                    feedUrl: item.feedUrl,
+                    siteUrl: item.collectionViewUrl || item.feedUrl,
+                    faviconUrl: item.artworkUrl100 || item.artworkUrl60 || null,
+                    topic: 'podcasts',
+                    language: lang !== 'all' ? lang : 'en',
+                    source: 'itunes',
+                  }));
+              } catch {
+                return [];
+              }
+            })()
+          : Promise.resolve([]),
+      ]);
+
+      for (const item of [...liveFeeds, ...podcastFeeds]) {
+        if (!item.feedUrl || seenUrls.has(item.feedUrl)) continue;
+        seenUrls.add(item.feedUrl);
+        combined.push(item);
       }
+
+      // Shuffle so suggestions vary across visits and blend live + curated sources
+      combined = shuffleArray(combined);
+    }
+
+    if (discoveredTop) {
+      combined.unshift(discoveredTop);
     }
 
     const userFeeds = db
@@ -1122,7 +1147,7 @@ export function createApiRouter(db) {
 
     res.json({
       topics,
-      results: results.map((item) => ({
+      results: combined.slice(0, 24).map((item) => ({
         ...item,
         subscribed: subscribedSet.has(item.feedUrl),
       })),
