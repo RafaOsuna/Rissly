@@ -51,33 +51,30 @@ export async function updateFaviconUnreadCount(unreadCount) {
     ctx.drawImage(img, 0, 0, size, size);
 
     const label = count > 99 ? '99+' : String(count);
-    const fontSize = label.length >= 3 ? 21 : label.length === 2 ? 24 : 26;
-    ctx.font = `800 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    const fontSize = label.length >= 3 ? 25 : label.length === 2 ? 30 : 34;
+    ctx.font = `900 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     const textWidth = ctx.measureText(label).width;
 
-    const badgeHeight = 32;
-    const badgeWidth = Math.max(badgeHeight, Math.ceil(textWidth + 14));
-    const x = size - badgeWidth;
-    const y = size - badgeHeight;
-    const radius = badgeHeight / 2;
+    const badgeHeight = 38;
+    const badgeWidth = Math.min(size - 2, Math.max(34, Math.ceil(textWidth + 12)));
+    const x = size - badgeWidth - 1;
+    const y = size - badgeHeight - 1;
+    const radius = 8;
 
-    // White outer ring for contrast against both icon and tab background
-    ctx.beginPath();
-    ctx.roundRect(x - 2, y - 2, badgeWidth + 4, badgeHeight + 4, radius + 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-
-    // High-contrast dark slate pill
+    // Gmail-style crisp white badge with dark border & dark bold digits for 16px legibility
     ctx.beginPath();
     ctx.roundRect(x, y, badgeWidth, badgeHeight, radius);
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#ffffff';
     ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#0f172a';
+    ctx.stroke();
 
     // Unread count label
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#0f172a';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, x + badgeWidth / 2, y + badgeHeight / 2 + 1);
+    ctx.fillText(label, x + badgeWidth / 2, y + badgeHeight / 2 + 2);
 
     link.type = 'image/png';
     link.href = canvas.toDataURL('image/png');
