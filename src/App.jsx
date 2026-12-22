@@ -10,6 +10,7 @@ import PodcastPlayer from './components/PodcastPlayer.jsx';
 import { AddFeedModal, SettingsModal } from './components/Modals.jsx';
 import { api } from './api/client.js';
 import { useI18n } from './i18n/index.jsx';
+import { updateFaviconUnreadCount } from './utils/faviconBadge.js';
 
 export default function App() {
   const { t, setLang } = useI18n();
@@ -135,6 +136,11 @@ export default function App() {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('rissly_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const unread = authState.user ? Number(overview.counts?.unread) || 0 : 0;
+    updateFaviconUnreadCount(unread);
+  }, [authState.user, overview.counts?.unread]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-ui-style', uiStyle);
