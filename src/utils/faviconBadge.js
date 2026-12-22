@@ -51,27 +51,24 @@ export async function updateFaviconUnreadCount(unreadCount) {
     ctx.drawImage(img, 0, 0, size, size);
 
     const label = count > 99 ? '99+' : String(count);
-    const fontSize = label.length >= 3 ? 25 : label.length === 2 ? 30 : 34;
-    ctx.font = `900 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    const fontSize = label.length >= 3 ? 26 : label.length === 2 ? 33 : 42;
+    ctx.font = `600 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     const textWidth = ctx.measureText(label).width;
 
-    const badgeHeight = 38;
-    const badgeWidth = Math.min(size - 2, Math.max(34, Math.ceil(textWidth + 12)));
-    const x = size - badgeWidth - 1;
-    const y = size - badgeHeight - 1;
-    const radius = 8;
+    const badgeHeight = label.length >= 3 ? 32 : 38;
+    const badgeWidth = Math.min(size, Math.max(28, Math.ceil(textWidth + 8)));
+    const x = size - badgeWidth;
+    const y = size - badgeHeight;
+    const radius = 6;
 
-    // Gmail-style crisp white badge with dark border & dark bold digits for 16px legibility
+    // Clean white cutout backing (no dark frame, matching Gmail's tab badge)
     ctx.beginPath();
     ctx.roundRect(x, y, badgeWidth, badgeHeight, radius);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#0f172a';
-    ctx.stroke();
 
-    // Unread count label
-    ctx.fillStyle = '#0f172a';
+    // Crisp dark digit without heavy bolding so 16px counters stay open
+    ctx.fillStyle = '#111827';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x + badgeWidth / 2, y + badgeHeight / 2 + 2);
